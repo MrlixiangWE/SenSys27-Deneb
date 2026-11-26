@@ -15,10 +15,12 @@ from __future__ import annotations
 
 import argparse
 import atexit
+import gzip
 import json
 import os
 import pwd
 import random
+import shutil
 import subprocess
 import sys
 import threading
@@ -713,7 +715,7 @@ def _e13_trials(root: Path, a) -> None:
             stopf = root / "e13" / f".stop_{tag}"
             status.parent.mkdir(parents=True, exist_ok=True)
             os.chown(status.parent, *USER_IDS)
-            for f in (status, stopf, raw):
+            for f in (status, stopf, raw, raw.with_name(raw.name + ".gz")):
                 f.unlink(missing_ok=True)
             unit = f"e13-{tag}"
             cap = len(batch) * (bound + a.e13_duration + quiet + gap + 30) + 60
@@ -785,20 +787,31 @@ def _e13_trials(root: Path, a) -> None:
             # one trial file per failure, as a run with that one failure would have recorded it: the instances sent
             # from the previous failure's restore (the run's start for the first) until the end of this failure's
             # window -- where such a run stops its load -- and those of them that failed
+            # (Hedices' per-dispatch records and per-instance list are kept for those instances only: a trial file
+            # that carried the whole run's records took about 190 MB.)  The raw run is kept gzip-compressed.
             lo = res["measure_window"][0]
+            gz = raw.with_name(raw.name + ".gz")
             for idx, x in enumerate(inj):
                 hi = min(x["t"] + x["window_s"], x["t_restore"])
                 out = dict(res)
                 out["instances_wall"] = [r for r in res["instances_wall"] if lo <= r[1] < hi]
+                ids = {r[0] for r in out["instances_wall"]}
+                for key in ("records", "instances"):
+                    if isinstance(res.get(key), list):
+                        out[key] = [r for r in res[key] if isinstance(r, dict) and r.get("instance") in ids]
                 out["failed"] = [f for f in res.get("failed", []) if lo <= f[2] < hi]
                 out["measure_window"] = [lo, x["t"] + x["window_s"]]
                 out["injection"] = {"t": x["t"], "victim": x["victim"], "busy": x["busy"], "t_restore": x["t_restore"],
-                                    "window_s": x["window_s"], "run": raw.name, "failures_in_run": len(inj),
+                                    "window_s": x["window_s"], "run": gz.name, "failures_in_run": len(inj),
                                     "index_in_run": idx}
                 f = root / "e13" / f"{system}_{a.e13_workload}_trial{x['k']:02d}.json"
                 f.write_text(json.dumps(out))
                 os.chown(f, *USER_IDS)
                 lo = x["t_restore"]
+            with open(raw, "rb") as src, gzip.open(gz, "wb", compresslevel=6) as dst:
+                shutil.copyfileobj(src, dst)
+            os.chown(gz, *USER_IDS)
+            raw.unlink()
             if len(inj) < len(batch):
                 log(f"  e13 {system}: the driver ended after {len(inj)} of {len(batch)} failures")
 
