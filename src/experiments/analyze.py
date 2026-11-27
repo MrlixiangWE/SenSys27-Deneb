@@ -23,8 +23,8 @@ import logging  # noqa: E402
 logging.getLogger("matplotlib.font_manager").setLevel(logging.ERROR)  # Times New Roman falls back to Liberation Serif
 import matplotlib.pyplot as plt  # noqa: E402
 
-# HEDICES_FIG_DPI / HEDICES_REPORT_DIR: the live dashboard renders sharper copies of the plots into a cache of its own;
-# unset, the report is written to <run>/report at 300 dpi.
+# HEDICES_FIG_DPI / HEDICES_REPORT_DIR: another resolution, and another directory for the report (copies of the plots
+# can be rendered elsewhere); unset, the report is written to <run>/report at 300 dpi.
 DPI = int(os.environ.get("HEDICES_FIG_DPI") or 300)
 # HEDICES_FIG_FORMATS: extra vector copies next to each PNG (e.g. "pdf"); fonts embedded as TrueType (no Type 3)
 FORMATS = [f.strip().lower() for f in (os.environ.get("HEDICES_FIG_FORMATS") or "").split(",") if f.strip()]
