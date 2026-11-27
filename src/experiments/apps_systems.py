@@ -29,6 +29,26 @@ from pathlib import Path
 
 from experiments.common import MASTER_IP, ROOT
 
+
+def deadline_retry(call, timeout, system=""):
+    """call(t, attempt) under HEDICES_CLIENT_RETRY_S (Fig 13's failure trials only, configs e13 "failover"): a client that
+    resubmits an instance when no result came within that deadline, until ``timeout`` is used up -- what an
+    application on Ray / Dask does to get past a worker that went away (the k8s pipelines retry each call the
+    same way, HEDICES_K8S_STAGE_TIMEOUT).  Unset: one call with the whole timeout, as before."""
+    # HEDICES_RAY_RETRY_S / HEDICES_DASK_RETRY_S set one client's deadline, else HEDICES_CLIENT_RETRY_S
+    d = float(os.environ.get(f"HEDICES_{system.upper()}_RETRY_S") or os.environ.get("HEDICES_CLIENT_RETRY_S") or 0)
+    if d <= 0:
+        return call(timeout, 0)
+    end = time.monotonic() + timeout
+    for n in itertools.count():
+        left = end - time.monotonic()
+        try:
+            return call(max(0.05, min(d, left)), n)
+        except Exception:  # noqa: BLE001 -- a timeout, or a lost actor / object / worker: resubmit
+            if time.monotonic() >= end - 0.05:
+                raise
+
+
 RAY_ADDR = f"{MASTER_IP}:6379"
 DASK_ADDR = f"tcp://{MASTER_IP}:8786"
 
@@ -176,7 +196,10 @@ class AppRay:
             names = setup_and_pools(mod, skip=lambda s: _calls(s, "ray.init"))
             self._pools[name] = [mod.__dict__[n] for n in names]
         pools, ray = self._pools[name], self.ray
-        return lambda args, kw, timeout=900: ray.get(mod.workflow(*pools, *args, **kw), timeout=timeout)
+        # (the abandoned attempt is left alone: cancelling it releases its call on the lost replica, which the
+        # least-loaded dispatch then takes for idle and sends the resubmission to)
+        return lambda args, kw, timeout=900: deadline_retry(
+            lambda t, n: ray.get(mod.workflow(*pools, *args, **kw), timeout=t), timeout, "ray")
 
     def warm(self, mod, name, inp):
         return 0
@@ -228,7 +251,13 @@ class AppDask:
             setup_and_pools(mod, skip=lambda s: _calls(s, "client = Client"))
             self._ready.add(name)
         c = self.c
-        return lambda args, kw, timeout=900: mod.workflow(c, *args, **kw).result(timeout=timeout)
+        def attempt(t, n, args, kw):
+            # a resubmission needs new task keys (the workflow keys its tasks by the request id), else Dask
+            # hands back the same pending futures
+            # (the abandoned attempt is left alone: cancelling it empties the lost worker, which the scheduler
+            # then takes for idle and sends the resubmission to, until it removes the worker)
+            return mod.workflow(c, *((f"{args[0]}-r{n}",) + tuple(args[1:]) if n else args), **kw).result(timeout=t)
+        return lambda args, kw, timeout=900: deadline_retry(lambda t, n: attempt(t, n, args, kw), timeout, "dask")
 
     def warm(self, mod, name, inp):
         return 0

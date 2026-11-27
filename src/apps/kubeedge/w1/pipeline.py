@@ -17,6 +17,7 @@ session = Pooled()  # one urllib3 pool for the driver threads (apps/common/keepa
 
 
 RETRY_S = float(os.environ.get("HEDICES_K8S_RETRY_S", "120"))
+RETRY_PAUSE_S = float(os.environ.get("HEDICES_K8S_RETRY_PAUSE_S", "0.5"))
 
 
 def call(stage, *args):
@@ -33,7 +34,7 @@ def call(stage, *args):
         except requests.RequestException:
             if time.monotonic() >= deadline:
                 raise
-            time.sleep(0.5)  # a refused connection (route not ready, pod gone) fails at once: let it settle
+            time.sleep(RETRY_PAUSE_S)  # a refused connection (route not ready, pod gone) fails at once: let it settle
 
 
 def workflow(req_id, signal):

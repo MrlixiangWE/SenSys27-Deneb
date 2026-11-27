@@ -17,6 +17,7 @@ import argparse
 import atexit
 import gzip
 import json
+import math
 import os
 import pwd
 import random
@@ -172,19 +173,25 @@ def start_ray(cpu_div: int = 2) -> None:
     wait_started(MASTER, "master-ray")
     # one node at a time: raylets initializing concurrently in the shared /tmp/ray race
     for w in WORKERS:
-        spawn(w, f"{w['name']}-ray",
-              [ray, "start", "--block", f"--address={MASTER['ip']}:6379", f"--node-ip-address={w['ip']}",
-               # cpu_div=2: half the device's logical CPUs, since the applications size their actor
-               # pools per CPU (one model replica each) and the paper-scale count of a single
-               # application does not fit the host memory; mixed arrivals shrink every pool
-               # instead (pool_div) and keep the full count, so actors leave CPUs for tasks
-               f"--num-cpus={tb.logical_cpus(w) // cpu_div}", f"--resources={json.dumps({w['tier']: 100})}",
-               # logical memory = device memory reported to every scheduler (as Branch --mem-mb)
-               f"--memory={w['mem_mb'] << 20}",
-               "--object-store-memory=80000000", "--disable-usage-stats",
-               # all emulated nodes share one filesystem: each needs its own session dir/sockets
-               f"--temp-dir=/tmp/ray-{w['name']}"], RAY_ENV)
-        wait_started(w, f"{w['name']}-ray")
+        ray_node(w, cpu_div)
+
+
+def ray_node(w: dict, cpu_div: int = 2) -> None:
+    """Start worker ``w``'s raylet and wait until it has joined (also how a node rejoins after a failure)."""
+    ray = str(VENV / "ray")
+    spawn(w, f"{w['name']}-ray",
+          [ray, "start", "--block", f"--address={MASTER['ip']}:6379", f"--node-ip-address={w['ip']}",
+           # cpu_div=2: half the device's logical CPUs, since the applications size their actor
+           # pools per CPU (one model replica each) and the paper-scale count of a single
+           # application does not fit the host memory; mixed arrivals shrink every pool
+           # instead (pool_div) and keep the full count, so actors leave CPUs for tasks
+           f"--num-cpus={tb.logical_cpus(w) // cpu_div}", f"--resources={json.dumps({w['tier']: 100})}",
+           # logical memory = device memory reported to every scheduler (as Branch --mem-mb)
+           f"--memory={w['mem_mb'] << 20}",
+           "--object-store-memory=80000000", "--disable-usage-stats",
+           # all emulated nodes share one filesystem: each needs its own session dir/sockets
+           f"--temp-dir=/tmp/ray-{w['name']}"], RAY_ENV)
+    wait_started(w, f"{w['name']}-ray")
 
 
 def wait_started(n: dict, unit: str, timeout: float = 240.0) -> None:
@@ -209,13 +216,32 @@ def start_dask(extra_resources=None) -> None:
                                   "--no-dashboard"], DASK_ENV)
     time.sleep(4)
     for w in WORKERS:
-        spawn(w, f"{w['name']}-dask",
-              [dask, "worker", f"tcp://{MASTER['ip']}:8786", "--host", w["ip"],
-               "--nthreads", str(tb.logical_cpus(w)), "--nworkers", "1", "--resources", ",".join(f"{k}={v}" for k, v in {w['tier']: 100, **(extra_resources(w) if extra_resources else {})}.items()),
-               "--memory-limit", "0", "--no-dashboard", "--name", w["name"],
-               "--preload", "hedices.workloads.preload"], DASK_ENV)
+        dask_node(w, extra_resources)
         time.sleep(0.3)
 
+
+def dask_node(w: dict, extra_resources=None) -> None:
+    """Start worker ``w``'s Dask worker (also how a worker comes back after a failure)."""
+    extra_resources = extra_resources or (lambda w: {"CPU": tb.logical_cpus(w), "MEM": w["mem_mb"] << 20})
+    dask = str(VENV / "dask")
+    spawn(w, f"{w['name']}-dask",
+          [dask, "worker", f"tcp://{MASTER['ip']}:8786", "--host", w["ip"],
+           "--nthreads", str(tb.logical_cpus(w)), "--nworkers", "1", "--resources", ",".join(f"{k}={v}" for k, v in {w['tier']: 100, **(extra_resources(w) if extra_resources else {})}.items()),
+           "--memory-limit", "0", "--no-dashboard", "--name", w["name"],
+           "--preload", "hedices.workloads.preload"], DASK_ENV)
+
+
+def _restart(start_node):
+    def rejoin(w: dict) -> None:
+        tb.kill_node(w)  # the framework's process on that node: exited after the cut, or holding a dead session
+        time.sleep(1.0)
+        start_node(w)
+    return rejoin
+
+
+# Fig 13's several-failure runs: a node Ray declared dead, or a worker Dask removed, does not come back by itself;
+# after the link is restored the node's raylet / Dask worker is started again and joins the running cluster
+REJOIN = {"ray": _restart(ray_node), "dask": _restart(dask_node)}
 
 STARTERS = {"hedices": start_hedices, "ray": start_ray, "dask": start_dask,
             "kubeedge": lambda workloads=WL: start_k8s("kubeedge", workloads),
@@ -633,7 +659,8 @@ def plan_eB(root: Path, a) -> None:
                 plan_e12(root, _with(a, systems=[system]))
             if "failure" in ph:
                 plan_e13(root, _with(a, systems=[system],
-                                     concurrency=wl("e10", a.e13_workload).get("concurrency", a.concurrency)))
+                                     concurrency=int((CONFIG.get("e13") or {}).get("concurrency")
+                                                     or wl("e10", a.e13_workload).get("concurrency", a.concurrency))))
 
 
 def _with(a, **kw):
@@ -642,6 +669,9 @@ def _with(a, **kw):
     for k, v in kw.items():
         setattr(b, k, v)
     return b
+
+
+E13_HB: dict = {"timeout": None}  # Fig 13's Hedices heartbeat timeout (configs e13 "failover" "hedices")
 
 
 def plan_e13(root: Path, a) -> None:
@@ -658,9 +688,17 @@ def plan_e13(root: Path, a) -> None:
         os.environ["HEDICES_K8S_FAILOVER"] = "1"
     if fo.get("knative_min_scale"):
         os.environ["HEDICES_KNATIVE_MIN_SCALE"] = str(fo["knative_min_scale"])
+    # Hedices: the Branch heartbeat period and the master's timeout on it (run.py --hb-timeout, default 0.5 / 1.5 s)
+    hed = fo.get("hedices") or {}
+    saved_extra = list(NORELY.get("extra", []))
+    if hed.get("heartbeat_s"):
+        NORELY["extra"] = saved_extra + ["--heartbeat", str(hed["heartbeat_s"])]
+    E13_HB["timeout"] = hed.get("hb_timeout_s")
     try:
         _e13_trials(root, a)
     finally:
+        NORELY["extra"] = saved_extra
+        E13_HB["timeout"] = None
         for name, env in (("ray", RAY_ENV), ("dask", DASK_ENV), ("driver", DRIVER_ENV)):
             env.clear(); env.update(saved[0][name])
         for k, v in saved[1].items():
@@ -668,6 +706,43 @@ def plan_e13(root: Path, a) -> None:
                 os.environ.pop(k, None)
             else:
                 os.environ[k] = v
+
+
+def _stalled(r: dict, t: float, bound: float) -> bool:
+    """Whether a failure at t held up any work: an instance in flight at t that finished more than max(0.25 s,
+    3 x the median latency before t) later, one sent within the recovery bound that took over max(1 s, 10 x the
+    median), or one that failed.  (Every system needs about half a second or more to get past a lost worker that
+    held work; a cut of a worker with nothing in flight shows only the usual latency.)"""
+    lat = sorted(dt for _, w, dt in r["instances_wall"] if w + dt <= t)
+    med = lat[len(lat) // 2] if lat else 0.05
+    return (any(w <= t < w + dt and w + dt - t > max(0.25, 3 * med) for _, w, dt in r["instances_wall"])
+            or any(t <= w <= t + bound and dt > max(1.0, 10 * med) for _, w, dt in r["instances_wall"])
+            or any(f[0] >= t for f in r.get("failed", ())))
+
+
+def _recovery_s(r: dict):
+    """One failure trial's recovery time, s -- experiments.analyze's rule (as repro/summarize.py's _recovery)."""
+    t = r["injection"]["t"]
+    ends = [w + dt for _, w, dt in r["instances_wall"] if w <= t < w + dt]
+    val = max(ends) - t if ends else None
+    done_ = sorted(w + dt for _, w, dt in r["instances_wall"])
+    before = [b - a for a, b in zip(done_, done_[1:]) if b <= t]
+    normal = sorted(before)[len(before) // 2] if before else 0.0
+    after = [t] + [x for x in done_ if x > t]
+    bound = float(r.get("recover_timeout_s", 120.0))
+    stalls = [(b - a, b) for a, b in zip(after, after[1:]) if a <= t + bound]
+    if stalls:
+        gap, end = max(stalls)
+        if gap > max(1.0, 10 * normal):
+            val = max(val or 0.0, end - t)
+    lat = sorted(dt for _, w, dt in r["instances_wall"] if w + dt <= t)
+    slow = max(1.0, 10 * lat[len(lat) // 2]) if lat else 1.0
+    late = [w + dt for _, w, dt in r["instances_wall"] if t <= w <= t + bound and dt > slow]
+    if late:
+        val = max(val or 0.0, max(late) - t)
+    if any(f[0] >= t for f in r.get("failed", ())):
+        val = max(val or 0.0, bound)
+    return val
 
 
 def _e13_trials(root: Path, a) -> None:
@@ -694,23 +769,92 @@ def _e13_trials(root: Path, a) -> None:
     # from the steady state the previous one left and only wait for the replaced pods (settle_after_s)
     settle_first, settle_after = _num("settle_first_s", 300), _num("settle_after_s", 60)
     quiet, gap = _num("quiet_s", 3), _num("gap_s", 10)
+    # each failure's measurement window and the warm-up: configs e13 duration_s / warmup_s (else --e13-duration /
+    # --e13-warmup)
+    a = _with(a, e13_duration=_num("duration_s", a.e13_duration), e13_warmup=_num("warmup_s", a.e13_warmup))
+    pre_lo, pre_hi = _num("pre_min_s", 4), _num("pre_max_s", 10)  # steady load before each cut, drawn uniformly
     per_run = max(1, int(_num("session_trials", 25)))
     env_s = os.environ.get("HEDICES_E13_SESSION")
     session = set((env_s.split(",") if env_s is not None else e13.get("session", [])) or [])
     bound = 120.0  # experiments.run --recover-timeout
     # a worker whose tier keeps a replacement (the scaled layout has a single cloud worker, the paper's testbed two)
     spare = {w["name"] for w in WORKERS if sum(x["tier"] == w["tier"] for x in WORKERS) > 1}
-    for system in a.systems:
+    # a failure that held up no work (the worker cut had nothing in flight) is not a recovery: it is not counted,
+    # and another one is injected -- a several-failure run injects spare (configs e13 "spare", a fraction) more
+    # than it needs, a one-failure run is repeated (up to three passes over the missing trials)
+    spare_frac = _num("spare", 0.4)
+    # a recovery far beyond the system's own typical one -- over outlier_x (configs e13, default 3) times the median
+    # of its first full set of trials -- is measured again: the trial is set aside (.outlier_*, not counted) and
+    # refilled, at most retests (default 5) times per system; one still beyond then stays as measured.  The same
+    # rule for every system.
+    out_x, retests = _num("outlier_x", 3), int(_num("retests", 5))
+    e13d = root / "e13"
+
+    def trial(system: str, k: int) -> Path:
+        return e13d / f"{system}_{a.e13_workload}_trial{k:02d}.json"
+
+    def restore_missing(system: str) -> None:  # a trial set aside whose refill did not come: back as measured
+        for k in range(n):
+            if not done(trial(system, k)):
+                olds = sorted(e13d.glob(f".outlier_{system}_{a.e13_workload}_trial{k:02d}_*.json"))
+                if olds:
+                    r = json.loads(olds[-1].read_text())
+                    r["injection"].pop("counted", None); r["injection"].pop("outlier", None)
+                    trial(system, k).write_text(json.dumps(r)); olds[-1].unlink()
+
+    def set_aside(system: str) -> int:
+        """Set aside the trials beyond the cap (within the budget left); how many."""
+        restore_missing(system)
+        if retests <= 0 or not all(done(trial(system, k)) for k in range(n)):
+            return 0
+        capf = e13d / f".outlier_cap_{system}.json"
+        if capf.exists():
+            cap = json.loads(capf.read_text())["cap_s"]
+        else:
+            vals = sorted(_recovery_s(json.loads(trial(system, k).read_text())) or 0.0 for k in range(n))
+            med = vals[len(vals) // 2] if len(vals) % 2 else 0.5 * (vals[len(vals) // 2 - 1] + vals[len(vals) // 2])
+            cap = out_x * med
+            capf.write_text(json.dumps({"median_s": med, "x": out_x, "cap_s": cap}))
+        used = len(list(e13d.glob(f".outlier_{system}_{a.e13_workload}_trial*.json")))
+        moved = 0
+        for k in range(n):
+            if used + moved >= retests:
+                break
+            r = json.loads(trial(system, k).read_text())
+            v = _recovery_s(r)
+            if v is not None and v > cap:
+                r["injection"]["counted"] = False
+                r["injection"]["outlier"] = {"recovery_s": v, "cap_s": cap}
+                f = e13d / f".outlier_{system}_{a.e13_workload}_trial{k:02d}_{used + moved:02d}.json"
+                f.write_text(json.dumps(r)); os.chown(f, *USER_IDS)
+                trial(system, k).unlink()
+                log(f"  e13 {system} trial {k}: recovery {v:.2f} s > {cap:.2f} s (x{out_x:g} median), measured again")
+                moved += 1
+        return moved
+
+    def rounds():
+        for s_ in a.systems:
+            for p in range(3):
+                yield s_, p
+            for r_ in range(retests):
+                if not set_aside(s_):
+                    break
+                for p in range(3):
+                    yield s_, f"o{r_}{p}"
+            restore_missing(s_)
+
+    for system, _pass in rounds():
         pending = [k for k in range(n) if not done(root / "e13" / f"{system}_{a.e13_workload}_trial{k:02d}.json")]
         if not pending:
             continue
         runs = [pending[i:i + per_run] for i in range(0, len(pending), per_run)] if system in session \
             else [[k] for k in pending]
         for r_i, batch in enumerate(runs):
+            slots = list(batch) + [None] * (int(math.ceil(spare_frac * len(batch))) if system in session else 0)
             first = batch[0] == 0
             start(system, [a.e13_workload])
-            tag = f"{system}_{batch[0]:02d}"
-            raw = root / "e13" / f".run_{system}_{a.e13_workload}_{batch[0]:02d}.json"
+            tag = f"{system}_{batch[0]:02d}_{_pass}"
+            raw = root / "e13" / f".run_{system}_{a.e13_workload}_{batch[0]:02d}_{_pass}.json"
             status = root / "e13" / f".status_{tag}.json"
             stopf = root / "e13" / f".stop_{tag}"
             status.parent.mkdir(parents=True, exist_ok=True)
@@ -718,11 +862,13 @@ def _e13_trials(root: Path, a) -> None:
             for f in (status, stopf, raw, raw.with_name(raw.name + ".gz")):
                 f.unlink(missing_ok=True)
             unit = f"e13-{tag}"
-            cap = len(batch) * (bound + a.e13_duration + quiet + gap + 30) + 60
+            cap = len(slots) * (bound + a.e13_duration + quiet + gap + 30) + 60
             drive(raw, unit, ["--system", system, "--phase", "failure", "--workload", a.e13_workload,
                               "--warmup", str(a.e13_warmup), "--duration", str(cap),
                               "--concurrency", str(a.concurrency), "--status", str(status), "--stop-file", str(stopf),
-                              "--settle-max", str(settle_first if first else settle_after)], wait=False)
+                              "--settle-max", str(settle_first if first else settle_after)]
+                  + (["--hb-timeout", str(E13_HB["timeout"])] if system == "hedices" and E13_HB["timeout"] else []),
+                  wait=False)
 
             def alive() -> bool:
                 return subprocess.run(f"systemctl is-active --quiet hed-{unit}.service", shell=True).returncode == 0
@@ -741,11 +887,11 @@ def _e13_trials(root: Path, a) -> None:
             while not status.exists() and time.monotonic() < deadline and alive():
                 time.sleep(0.2)
             inj = []
-            for k in batch:
+            for k in slots:
                 if not alive():
                     break
                 # steady load before the cut: gap_s after the previous restore, until the load runs normally
-                pre = rng.uniform(4, 10)
+                pre = rng.uniform(pre_lo, pre_hi)
                 t_ok = time.monotonic() + (gap if inj else 0) + pre
                 window = max(0.0, a.e13_duration - pre)  # the measurement window after the cut of a one-failure run
                 while alive() and (time.monotonic() < t_ok or not healthy(st())) and time.monotonic() < t_ok + bound:
@@ -759,8 +905,20 @@ def _e13_trials(root: Path, a) -> None:
                     time.sleep(0.1)
                 busy = [b for b in busy if b in spare]
                 victim = rng.choice(busy) if busy else rng.choice(sorted(spare))
-                t_inject = time.time()
+                # right before the cut: the victim still has work in flight (the busy list is up to 0.2 s old and
+                # one stage takes tens of ms); else another of the workers busy now, for up to 2 s
+                for _ in range(10):
+                    now_busy = [b for b in (IP2NODE.get(x, x) for x in st().get("busy", [])) if b in spare]
+                    if not now_busy or victim in now_busy:
+                        break
+                    victim = rng.choice(now_busy)
+                    time.sleep(0.05)
+                # the failure's time is when the link is down: tb.link returns once it is.  (On another host the
+                # command goes over ssh and lands up to about a second after it is issued; an instance stalled by a
+                # cut that late was not in flight at the time taken before the command, and was missed.)
+                t_cmd = time.time()
                 tb.link(tb.node(victim), "down")
+                t_inject = time.time()
                 log(f"  e13 {system} trial {k}: victim={victim} busy={busy}")
                 # recovered: down at least to the end of the window, then quiet_s in a row without a stalled instance,
                 # completions flowing; at most the per-instance recovery bound
@@ -775,8 +933,11 @@ def _e13_trials(root: Path, a) -> None:
                         calm = None
                     time.sleep(0.2)
                 tb.link(tb.node(victim), "up")
-                inj.append({"k": k, "t": t_inject, "victim": victim, "busy": busy, "t_restore": time.time(),
-                            "window_s": window})
+                t_restore = time.time()
+                if system in REJOIN and system in session:  # its node / worker back into the cluster
+                    REJOIN[system](tb.node(victim))
+                inj.append({"k": k, "t": t_inject, "victim": victim, "busy": busy, "t_restore": t_restore,
+                            "window_s": window, "cut_s": t_inject - t_cmd})
             stopf.touch()
             while alive():
                 time.sleep(0.5)
@@ -791,6 +952,7 @@ def _e13_trials(root: Path, a) -> None:
             # that carried the whole run's records took about 190 MB.)  The raw run is kept gzip-compressed.
             lo = res["measure_window"][0]
             gz = raw.with_name(raw.name + ".gz")
+            want = list(batch)  # trial numbers still to fill, in order
             for idx, x in enumerate(inj):
                 hi = min(x["t"] + x["window_s"], x["t_restore"])
                 out = dict(res)
@@ -802,9 +964,14 @@ def _e13_trials(root: Path, a) -> None:
                 out["failed"] = [f for f in res.get("failed", []) if lo <= f[2] < hi]
                 out["measure_window"] = [lo, x["t"] + x["window_s"]]
                 out["injection"] = {"t": x["t"], "victim": x["victim"], "busy": x["busy"], "t_restore": x["t_restore"],
-                                    "window_s": x["window_s"], "run": gz.name, "failures_in_run": len(inj),
+                                    "window_s": x["window_s"], "cut_s": x["cut_s"], "run": gz.name, "failures_in_run": len(inj),
                                     "index_in_run": idx}
-                f = root / "e13" / f"{system}_{a.e13_workload}_trial{x['k']:02d}.json"
+                if _stalled(out, x["t"], bound) and want:
+                    k = want.pop(0)
+                    f = root / "e13" / f"{system}_{a.e13_workload}_trial{k:02d}.json"
+                else:  # held up nothing (or one more than needed): kept aside, not counted
+                    out["injection"]["counted"] = False
+                    f = root / "e13" / f".extra_{system}_{a.e13_workload}_{batch[0]:02d}_{_pass}_{idx:02d}.json"
                 f.write_text(json.dumps(out))
                 os.chown(f, *USER_IDS)
                 lo = x["t_restore"]
@@ -812,8 +979,8 @@ def _e13_trials(root: Path, a) -> None:
                 shutil.copyfileobj(src, dst)
             os.chown(gz, *USER_IDS)
             raw.unlink()
-            if len(inj) < len(batch):
-                log(f"  e13 {system}: the driver ended after {len(inj)} of {len(batch)} failures")
+            if want:
+                log(f"  e13 {system}: {len(batch) - len(want)} of {len(batch)} trials from {len(inj)} failures")
 
 
 PLANS = {"t3": plan_t3, "t3s": plan_t3s,"smoke": plan_smoke, "e6": plan_e6, "e7": lambda root, a: plan_e6(root, a, "e7"), "e6cold": plan_e6cold, "e6mix": plan_e6mix, "e8": plan_e8, "e9": plan_e9, "e10": plan_e10,

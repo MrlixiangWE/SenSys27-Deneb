@@ -36,8 +36,8 @@ def _fig13_trials():
         return 5
 
 
-MINUTES["fig13"] = 25 + 7 * _fig13_trials()  # about 7 min per failure of all five systems, plus starting
-MINUTES["bexp"] = 105 + MINUTES["fig13"]
+MINUTES["fig13"] = 20 + 4 * _fig13_trials()  # about 4 min per failure of all five systems (Ray restarts), plus two k8s clusters
+MINUTES["bexp"] = 105
 HEXP = ["fig6", "fig7", "fig8", "fig9"]
 
 
@@ -69,11 +69,10 @@ def expected(step, rounds, trials=None):
     if step == "hexp":
         return sum(expected(s, rounds, trials) for s in HEXP)
     if step == "all":
-        return sum(expected(s, rounds, trials) for s in ("sync", "hexp", "bexp", "summary"))
+        return sum(expected(s, rounds, trials) for s in ("sync", "hexp", "bexp", "fig13", "summary"))
     m = dict(MINUTES)
     if trials:
-        m["fig13"] = 25 + 7 * int(trials)
-        m["bexp"] = 105 + m["fig13"]
+        m["fig13"] = 20 + 4 * int(trials)
     return m.get(step, 5) * (rounds if step in PER_ROUND else 1)
 
 

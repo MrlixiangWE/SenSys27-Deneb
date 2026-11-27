@@ -340,14 +340,13 @@ def _recovery(r):
         gap, end = max(stalls)
         if gap > max(1.0, 10 * normal):
             val = max(val or 0.0, end - t)
-    # an instance sent after the fault that was still unfinished when the load would have ended (the run's
-    # measurement window; a run that takes several failures records each one's window) stalled on it: recovery
-    # lasts until it completes.  With a run that stops its load at the end of the window this is the stall the
-    # rule above sees in the completions; with a load that goes on it is not visible there.
-    win = r["injection"].get("window_s", r["measure_window"][1] - t)
+    # an instance sent after the fault (within the recovery bound) that took far longer than usual -- over
+    # max(1 s, 10 x the median latency before the fault) -- stalled on it: recovery lasts until it completes.
+    # (Such an instance went to the lost worker before it was given up; with the fault's time taken once the
+    # link is down it is no longer in flight at that time, so the rule above does not see it.)
     lat = sorted(dt for _, w, dt in r["instances_wall"] if w + dt <= t)
     slow = max(1.0, 10 * lat[len(lat) // 2]) if lat else 1.0
-    late = [w + dt for _, w, dt in r["instances_wall"] if t <= w <= t + bound and dt > slow and w + dt > t + win]
+    late = [w + dt for _, w, dt in r["instances_wall"] if t <= w <= t + bound and dt > slow]
     if late:
         val = max(val or 0.0, max(late) - t)
     if any(f[0] >= t for f in r.get("failed", ())):
@@ -383,6 +382,20 @@ def fig13():
     print("   " + " " * 10 + "".join(f"{h:>9}" for h in head) + "   every failure (sorted)")
     for label, c in rows:
         print("   " + f"{label:<10}" + "".join(f"{x:>9}" for x in c[:3]) + "   " + c[3])
+    # trials measured again (recovery over outlier_x times the median of the system's first full set; configs e13)
+    again = {}
+    for step in ("fig13", "bexp_r1"):
+        for f in sorted(glob.glob(os.path.join(R, step, "e13", ".outlier_*_trial*.json"))):
+            r = load(f)
+            o = ((r or {}).get("injection") or {}).get("outlier") or {}
+            if "recovery_s" in o:
+                again.setdefault(r["system"], []).append((o["recovery_s"], o.get("cap_s")))
+        if again:
+            break
+    if again:
+        print("   measured again (over the cap, x median of the first set): " + "; ".join(
+            f"{SYS_NAME[s]} " + " ".join(f"{v:.2f}" for v, _ in sorted(again[s])) + f" (cap {again[s][0][1]:.2f})"
+            for s in SYS if s in again))
 
 
 def dask_stage_io(rnd, w):

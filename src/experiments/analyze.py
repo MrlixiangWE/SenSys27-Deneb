@@ -844,6 +844,8 @@ def fig12(root: Path, rep: Path, out: dict) -> None:
 def fig13(root: Path, rep: Path, out: dict) -> None:
     rec = defaultdict(list)
     for f in sorted((root / "e13").glob("*_trial*.json")):
+        if f.name.startswith("."):  # set aside (.outlier_*, measured again): pathlib's "*" also matches dot files
+            continue
         r = load(f)
         if not r or "injection" not in r:
             continue
@@ -865,14 +867,13 @@ def fig13(root: Path, rep: Path, out: dict) -> None:
             gap, end = max(stalls)
             if gap > max(1.0, 10 * normal):
                 val = max(val or 0.0, end - t)
-        # an instance sent after the fault that was still unfinished when the load would have ended (the run's
-        # measurement window; a run that takes several failures records each one's window) stalled on it: recovery
-        # lasts until it completes.  With a run that stops its load at the end of the window this is the stall the
-        # rule above sees in the completions; with a load that goes on it is not visible there.
-        win = r["injection"].get("window_s", r["measure_window"][1] - t)
+        # an instance sent after the fault (within the recovery bound) that took far longer than usual -- over
+        # max(1 s, 10 x the median latency before the fault) -- stalled on it: recovery lasts until it completes.
+        # (Such an instance went to the lost worker before it was given up; with the fault's time taken once the
+        # link is down it is no longer in flight at that time, so the rule above does not see it.)
         lat = sorted(dt for _, w, dt in r["instances_wall"] if w + dt <= t)
         slow = max(1.0, 10 * lat[len(lat) // 2]) if lat else 1.0
-        late = [w + dt for _, w, dt in r["instances_wall"] if t <= w <= t + bound and dt > slow and w + dt > t + win]
+        late = [w + dt for _, w, dt in r["instances_wall"] if t <= w <= t + bound and dt > slow]
         if late:
             val = max(val or 0.0, max(late) - t)
         # instances still affected that never completed within the bound did not recover: they

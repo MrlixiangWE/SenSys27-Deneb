@@ -646,6 +646,12 @@ def testbed_manifest(flavor: str, w: str) -> str:
             # one warm pod per service (Fig 13's failure trials may keep more: HEDICES_KNATIVE_MIN_SCALE)
             d["spec"]["template"]["metadata"]["annotations"]["autoscaling.knative.dev/min-scale"] = \
                 os.environ.get("HEDICES_KNATIVE_MIN_SCALE", "1")
+        if failover():  # Fig 13: a stage's replicas on different nodes, so a lost node leaves each stage a replica
+            match = (d["spec"]["template"]["metadata"].get("labels") if d["kind"] == "Deployment" else None) \
+                or {"serving.knative.dev/service": d["metadata"]["name"]}
+            spec.setdefault("affinity", {})["podAntiAffinity"] = {"preferredDuringSchedulingIgnoredDuringExecution": [
+                {"weight": 100, "podAffinityTerm": {"labelSelector": {"matchLabels": dict(match)},
+                                                    "topologyKey": "kubernetes.io/hostname"}}]}
         for c in spec["containers"]:
             req = c["resources"]["requests"]
             req["cpu"] = scale_cpu(req["cpu"])
@@ -676,7 +682,9 @@ def deploy(workloads: list[str]) -> None:
             first.write_text(yaml.safe_dump_all(docs, sort_keys=False))
             kubectl(f"apply -f {first}")
         else:
-            kubectl(f"apply -f {path}")
+            # a Knative Service goes through the serving webhook, which can be briefly without a ready pod
+            # (seen on the cluster Fig 13's failure trials use): retry until it admits the manifest
+            wait(lambda: kubectl(f"apply -f {path}") is not None, f"apply {path.name}", 600, 5)
     if targets:
         wait(lambda: not [l for l in kubectl("get deploy --no-headers").splitlines()
                           if l.split()[1].startswith("0/")], "one pod per stage", 1800, 5)

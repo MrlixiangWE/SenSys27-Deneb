@@ -22,7 +22,8 @@ built or bought. Questions are welcome through HotCRP at any time.
 - [x] Experiment 1: scheduler ablation (Fig 6) and dispatch distribution (Fig 7)
 - [x] Experiment 2: cache dynamics (Fig 8)
 - [x] Experiment 3: local parallelism with @NoRely (Fig 9)
-- [x] Experiment 4: comparison with Ray / Dask / KubeEdge / Knative (Fig 10, Fig 11, Table 4, Fig 12, Fig 13)
+- [x] Experiment 4: comparison with Ray / Dask / KubeEdge / Knative (Fig 10, Fig 11, Table 4, Fig 12)
+- [x] Experiment 5: recovery after a worker failure (Fig 13)
 - [x] Pre-collected results of every experiment
 
 ## Repository Layout
@@ -62,7 +63,7 @@ bash queue.sh cancel 007              # remove a queued job, or stop your own ru
 ```
 
 Results go to `/opt/hedices/results/ae/<id>-<name>/` (`summary.txt`, `run.log`, plots in `<step>/report/`).
-Jobs run one after another; a full evaluation takes about 6 hours, so please queue early.
+Jobs run one after another; a full evaluation takes about 5 hours, so please queue early.
 
 ## Hardware and Software Requirements
 
@@ -83,8 +84,9 @@ Each command below is run in `/opt/hedices/AE-process`. Times are for one round 
 | `1-Ablation` | Fig 6, Fig 7 | 1.5 h |
 | `2-CacheDynamics` | Fig 8 | 5 min |
 | `3-NoRely` | Fig 9 | 1 h |
-| `4-EndToEnd` | Fig 10, Fig 11, Table 4, Fig 12, Fig 13 | 3.5 h |
-| `run_all.sh` | all of the above | 6 h (`ROUNDS=3`: 13 h) |
+| `4-EndToEnd` | Fig 10, Fig 11, Table 4, Fig 12 | 2 h |
+| `5-Recovery` | Fig 13 | 1 h |
+| `run_all.sh` | all of the above | 5 h (`ROUNDS=3`: 9 h) |
 
 ### Getting Started
 
@@ -126,7 +128,7 @@ Each command below is run in `/opt/hedices/AE-process`. Times are for one round 
 - **Expected Results**: latency reduction with @NoRely W1 17–25 % (paper 16), W2 15–18 % (17), W3 19–24 % (18),
   W4 13–22 % (13).
 
-### Experiment 4: Comparison with the Baselines (Fig 10, Fig 11, Table 4, Fig 12, Fig 13)
+### Experiment 4: Comparison with the Baselines (Fig 10, Fig 11, Table 4, Fig 12)
 
 - **Steps**: `bash 4-EndToEnd/run.sh <your-name>`
 - **Expected Results**:
@@ -137,8 +139,17 @@ Each command below is run in `/opt/hedices/AE-process`. Times are for one round 
   - **Fig 11**: Pack / Parse / Transfer stay small next to Control and Execute (Transfer 1–2 % of an instance).
   - **Table 4**: Hedices transfers the least per instance on every workload; the others 1.5–4× of it (paper 1.6–3.2×).
   - **Fig 12**: Hedices has the lowest p95 at every burst size, for every workload.
-  - **Fig 13**: Hedices recovers within 0.03–1.6 s; Dask about 30 s, KubeEdge 6–56 s, Knative 0.1 s or 55–64 s
-    (the latter when the failed node held the only replica of a stage), Ray about 7 s or up to about 2 min.
+
+### Experiment 5: Recovery after a Worker Failure (Fig 13)
+
+- **Steps**: `bash 5-Recovery/run.sh <your-name>`
+- **What it does**: each system runs W4 under load while a busy edge worker is cut off from the network, 10 times per
+  system (configs `e13`); a failure's recovery time runs from the cut until instances complete normally again. A
+  failure that takes over three times the median of the system's first ten is measured again (at most five times per
+  system, the same rule for every system); the ones set aside are kept as `.outlier_*` files and listed at the end of
+  the Fig 13 table in `summary.txt`.
+- **Expected Results**: Hedices recovers in 0.5–0.7 s (median 0.55 s), ahead of every baseline: Ray 1.2–2.1 s
+  (median 1.6 s), Dask 2–8 s (6.2 s), KubeEdge and Knative mostly 4–10 s, with single failures up to about 20 s.
 
 ## Pre-collected Results
 
@@ -146,8 +157,8 @@ Each command below is run in `/opt/hedices/AE-process`. Times are for one round 
 can be compared without rerunning: `summary.txt` (all items against the paper), `<step>/report/*.png` (plots) and
 `<step>/report/summary.json`; `one_round/summary_run{1,2,3}.txt` are three independent one-round runs
 (`run_all.sh`). Fig 6 in `fig6_r{1,2,3}/`, Fig 7 in `fig7/`, Fig 8 in `fig8/`, Fig 9 in `fig9/`,
-Fig 10 in `fig10_r{1,2,3}/`, Fig 11–13 and Table 4 in `bexp_r{1,2,3}/` (the Kubernetes rows of Fig 13 in
-`fig13_k8s_r{1,2,3}/`).
+Fig 10 in `fig10_r{1,2,3}/`, Fig 11, Table 4 and Fig 12 in `bexp_r{1,2,3}/`, Fig 13 in `fig13/` (one run of
+`5-Recovery`, 10 failures per system).
 
 ## Known Deviations
 

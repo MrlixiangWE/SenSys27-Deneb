@@ -2,7 +2,7 @@
 # repro/run_all.sh [STEP ...] -- reproduce the evaluation on the six-device testbed (see repro/README.md).
 #
 # Run on the master host (orin0), from the repository installed at the same path on every host
-# (/opt/hedices).  "all" = sync hexp bexp summary (the whole evaluation); every figure also runs on its own:
+# (/opt/hedices).  "all" = sync hexp bexp fig13 summary (the whole evaluation); every figure also runs on its own:
 #   sync    push hedices/ experiments/ testbed/ apps/ tools/ to every worker host and check md5
 #   fig6    scheduler ablation: W1-W4 x full/alpha0/static/rr/nocache, ROUNDS rounds
 #   fig7    dispatch distribution per device class on its own setting (configs "e7"), one round
@@ -11,10 +11,11 @@
 #   fig10   end-to-end comparison (+ Fig 11 breakdown): 5 systems x W1-W4 in steady state, ROUNDS rounds
 #   table3  network traffic per instance: steady state + deployment session, 5 systems x W1-W4
 #   fig12   bursts 1-8, p95: 5 systems x W1-W4
-#   fig13   recovery after a worker failure: 5 systems, W4, 5 trials
+#   fig13   recovery after a worker failure on its own setting (configs "e13"): 5 systems, W4
 #   summary paper-vs-measured table of everything above (repro/summarize.py)
-#   hexp    fig6 fig7 fig8 fig9;  bexp  fig10-13 and table3 as one campaign (plan eB), ROUNDS rounds
-# fig10 / table3 / fig12 / fig13 are the phases of the bexp campaign run on their own (plan eB --eb-phases).
+#   hexp    fig6 fig7 fig8 fig9;  bexp  fig10-12 and table3 as one campaign (plan eB), ROUNDS rounds
+# fig10 / table3 / fig12 are the phases of the bexp campaign run on their own (plan eB --eb-phases); fig13 runs the
+# failure phase of the same plan, once.
 # Every workload / figure setting is read from experiments/configs/phys6r.json; nothing is set here
 # beyond what each step's command line shows.  Results go to $REPRO_OUT (default results/repro);
 # a step whose result files exist is skipped, so an interrupted run resumes where it stopped.
@@ -136,8 +137,9 @@ step_fig9() {
 # the two campaigns of the evaluation as one step each:
 #   hexp  Hedices alone (Fig 6 / 7 / 8 / 9): the main topology for Fig 6, Fig 7 and
 #         Fig 8, then Fig 9 on its three-worker topology (on six workers W1 / W2 do not queue: -2 / +2 %)
-#   bexp  the comparison with the baselines (Table 4, Fig 10 / 11 / 12 / 13) as plan eB, ROUNDS rounds: per system,
-#         steady state then the deployment session for each workload, then bursts and failures (all five systems)
+#   bexp  the comparison with the baselines (Table 4, Fig 10 / 11 / 12) as plan eB, ROUNDS rounds: per system,
+#         steady state then the deployment session for each workload, then bursts (all five systems); the
+#         failures of Fig 13 are their own step (fig13) with their own settings
 step_hexp() { step_fig6; step_fig7; step_fig8; step_fig9; }
 
 step_bexp() {
@@ -147,7 +149,8 @@ step_bexp() {
       sudo -E $PY testbed/k8s.py down > "$R/logs/bexp_r${r}_${s}_down.log" 2>&1
       bash repro/registry_gc.sh || exit 1 ;; esac
     log "bexp round $r $s"
-    run_guarded "$R/logs/bexp_r${r}_$s" $O --out "$R/bexp_r$r" --plan eB --systems $s --warmup 60 --n ${FIG10_N:-200} \
+    run_guarded "$R/logs/bexp_r${r}_$s" $O --out "$R/bexp_r$r" --plan eB --systems $s --eb-phases steady,session,burst \
+      --warmup 60 --n ${FIG10_N:-200} \
       --eb-session-n 200 --eb-burst-systems hedices,ray,dask,kubeedge,knative --rounds 4 --bursts 1,2,3,4,5,6,7,8 \
       --trials 5 --e13-workload W4
   done; own "$R/bexp_r$r"; analyze "$R/bexp_r$r"; done
@@ -157,7 +160,7 @@ step_bexp() {
 step_summary() { $PY repro/summarize.py "$R" | tee "$R/summary.txt"; }
 
 STEPS=("$@"); [ ${#STEPS[@]} -eq 0 ] && STEPS=(all)
-[ "${STEPS[0]}" = all ] && STEPS=(sync hexp bexp summary)
+[ "${STEPS[0]}" = all ] && STEPS=(sync hexp bexp fig13 summary)
 for s in "${STEPS[@]}"; do
   declare -F "step_$s" > /dev/null || { echo "unknown step: $s"; exit 2; }
 done
