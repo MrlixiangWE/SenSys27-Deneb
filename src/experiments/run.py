@@ -74,13 +74,13 @@ def main():
     p.add_argument("--status", default="", help="failure: file to publish busy workers to")
     p.add_argument("--stop-file", default="",
                    help="failure: run the load until this file exists (several failures in one run) instead of --duration")
-    p.add_argument("--hb-timeout", type=float, default=1.5, help="Hedices worker-failure detection: 3 missed 0.5 s heartbeats")
+    p.add_argument("--hb-timeout", type=float, default=1.5, help="Deneb worker-failure detection: 3 missed 0.5 s heartbeats")
     p.add_argument("--recover-timeout", type=float, default=120.0,
                    help="failure phase: per-instance bound after which an instance counts as not recovered")
     # 300 s (2026-11-14): the Kubernetes baselines are measured once their replica set has converged
     # (Knative scaled out, every KubeEdge replica pulled and ready); with 0 the measurement started at
     # whatever point the scale-out / image pulls had reached (Knative W3 one infer replica: 381-683 ms,
-    # else 200 ms).  Systems without a scaling replica set (Hedices, Ray, Dask) are not affected.
+    # else 200 ms).  Systems without a scaling replica set (Deneb, Ray, Dask) are not affected.
     p.add_argument("--settle-max", type=float, default=300.0,
                    help="extra warm-up until a scaling replica set converges (s; 0: none)")
     p.add_argument("--label", default="")

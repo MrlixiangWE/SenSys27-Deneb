@@ -2,7 +2,7 @@
 """KubeEdge and Knative baselines on the emulated testbed.  Must run as root.
 
 Every node of the topology becomes a privileged container placed in the node's systemd slice
-(same CPU quota, 1 ms CFS period and memory cap the Hedices/Ray/Dask processes get), and the
+(same CPU quota, 1 ms CFS period and memory cap the Deneb/Ray/Dask processes get), and the
 container's network namespace is attached as the node's namespace, so node IPs, the 100 Mbps
 cross-tier shaping, failure injection (host veth down) and the driver location are exactly the
 ones the other systems use.
@@ -120,7 +120,7 @@ def node_labels(n: dict) -> dict:
 
 def failover() -> bool:
     """Fig 13's fast failure detection: nodes report every second and are declared lost after 4 s (the default
-    40 s), as Hedices' Branch heartbeat.  experiments.orchestrate sets it for the failure trials only, on a cluster
+    40 s), as Deneb's Branch heartbeat.  experiments.orchestrate sets it for the failure trials only, on a cluster
     built for them (the other experiments run on a cluster built without it)."""
     return os.environ.get("HEDICES_K8S_FAILOVER") == "1"
 

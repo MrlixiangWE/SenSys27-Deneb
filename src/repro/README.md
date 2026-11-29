@@ -85,13 +85,13 @@ The values measured with this code (`results/` of 2026-11-12) and the paper's:
 | Fig 6 nocache | +39, +46-47, +19-21, +11-15 % | +47 / +47 / +26 / +32 % |
 | Fig 7 AGX share | static and nocache 81 / 85 / 50 / 70 %, full 0 / 0 / 23 / 39-44 % | static 55-72, nocache 64-77, full 6-9 % |
 | Fig 9 @NoRely reduction | about 20 / 15 / 20 / 15 % | 16 / 17 / 18 / 13 % |
-| Fig 10 Ray / Dask / KubeEdge / Knative vs Hedices | W1 1.91 / 2.24 / 1.93 / 2.03, W2 1.88 / 2.06 / 1.88 / 2.05, W3 1.63 / 1.99 / 1.73 / 1.79, W4 1.47 / 1.83 / 1.69 / 1.56 | W1 1.55 / 1.77 / 1.71 / 1.88, W2 1.47 / 1.69 / 1.65 / 1.79, W3 1.41 / 1.58 / 1.53 / 1.67, W4 1.44 / 1.62 / 1.57 / 1.71 |
-| Fig 12 | Hedices has the lowest p95 at every burst size | same |
-| Fig 13 | Hedices 0.04-1.4 s, Ray 6.4-7.1 s, Dask 30 s | |
+| Fig 10 Ray / Dask / KubeEdge / Knative vs Deneb | W1 1.91 / 2.24 / 1.93 / 2.03, W2 1.88 / 2.06 / 1.88 / 2.05, W3 1.63 / 1.99 / 1.73 / 1.79, W4 1.47 / 1.83 / 1.69 / 1.56 | W1 1.55 / 1.77 / 1.71 / 1.88, W2 1.47 / 1.69 / 1.65 / 1.79, W3 1.41 / 1.58 / 1.53 / 1.67, W4 1.44 / 1.62 / 1.57 / 1.71 |
+| Fig 12 | Deneb has the lowest p95 at every burst size | same |
+| Fig 13 | Deneb 0.04-1.4 s, Ray 6.4-7.1 s, Dask 30 s | |
 
 Known deviations: Fig 6 W4 nocache (+11-15 %, the paper +32: seven stages, and the stages chained in one dispatch
-parse their shared module once), Fig 7 full on W3 / W4 (the AGX runs detection faster here), Table 4 (Hedices lowest in every column, but 2.5-4.4 KB
-per instance against the paper's 12-24, and Ray / Knative 9-41x Hedices against about 2x), Fig 11
+parse their shared module once), Fig 7 full on W3 / W4 (the AGX runs detection faster here), Table 4 (Deneb lowest in every column, but 2.5-4.4 KB
+per instance against the paper's 12-24, and Ray / Knative 9-41x Deneb against about 2x), Fig 11
 (Transfer 1-2 % of an instance, the paper about 5 %).
 
 Single rounds vary: one batch of five Fig 9 trials for W1 gave 17.2 %, another 22.5 %; a Ray round now

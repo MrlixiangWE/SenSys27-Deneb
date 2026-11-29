@@ -233,7 +233,7 @@ def draw(args, hosts, t0):
         exp = expected(s, args.rounds) * 60
         left += max(exp - (now - cur_t0), 60) if s == cur else exp
     total = (now - start) + left
-    out.append(f" Hedices artifact · {os.path.basename(os.path.normpath(args.out))}"
+    out.append(f" Deneb artifact · {os.path.basename(os.path.normpath(args.out))}"
                f"{'':>4}{time.strftime('%H:%M:%S')}")
     out.append(" " + "─" * (cols - 2))
     out.append(f" step     {cur or ('done' if steps and set(steps) <= done else 'starting')}"

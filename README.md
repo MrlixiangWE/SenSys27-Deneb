@@ -1,14 +1,14 @@
-# README for SenSys AE submission — Hedices
+# README for SenSys AE submission — Deneb
 
 ## Project Overview
 
-Hedices is a runtime for repeatedly triggered cloud–edge sensing pipelines. A pipeline is written once with the
+Deneb is a runtime for repeatedly triggered cloud–edge sensing pipelines. A pipeline is written once with the
 Stem–Branch programming model (`@Stem` stages, `@NoRely` independence). **Stem** (the master) places every stage
 invocation with StemSched, which sees the function cache of every worker; **Branch** (on every worker) keeps
 content-addressed function packages cached and runs independent invocations in parallel.
 
 This artifact contains the runtime, the four applications of the paper (W1 recognition, W2 tracking, W3 detection,
-W4 multi-modal fusion) written for Hedices and for the four baselines (Ray, Dask, KubeEdge, Knative), and one script
+W4 multi-modal fusion) written for Deneb and for the four baselines (Ray, Dask, KubeEdge, Knative), and one script
 per experiment that reruns the figures and tables of Section 5 (Evaluation) on our six-device testbed and prints the measured
 values next to the paper's.
 
@@ -132,13 +132,13 @@ Each command below is run in `/opt/hedices/AE-process`. Times are for one round 
 
 - **Steps**: `bash 4-EndToEnd/run.sh <your-name>`
 - **Expected Results**:
-  - **Fig 10**: Hedices is the fastest system on every workload. Latency relative to Hedices (median of three
+  - **Fig 10**: Deneb is the fastest system on every workload. Latency relative to Deneb (median of three
     rounds; paper in brackets): Ray 1.86 / 1.74 / 1.66 / 1.55 (1.55 / 1.47 / 1.41 / 1.44), Dask 1.94 / 2.10 / 1.92 /
     1.87 (1.77 / 1.69 / 1.58 / 1.62), KubeEdge 1.71 / 1.85 / 1.70 / 1.58 (1.71 / 1.65 / 1.53 / 1.57), Knative 1.77 /
     1.97 / 1.66 / 1.58 (1.88 / 1.79 / 1.67 / 1.71).
   - **Fig 11**: Pack / Parse / Transfer stay small next to Control and Execute (Transfer 1–2 % of an instance).
-  - **Table 4**: Hedices transfers the least per instance on every workload; the others 1.5–4× of it (paper 1.6–3.2×).
-  - **Fig 12**: Hedices has the lowest p95 at every burst size, for every workload.
+  - **Table 4**: Deneb transfers the least per instance on every workload; the others 1.5–4× of it (paper 1.6–3.2×).
+  - **Fig 12**: Deneb has the lowest p95 at every burst size, for every workload.
 
 ### Experiment 5: Recovery after a Worker Failure (Fig 13)
 
@@ -148,7 +148,7 @@ Each command below is run in `/opt/hedices/AE-process`. Times are for one round 
   failure that takes over three times the median of the system's first ten is measured again (at most five times per
   system, the same rule for every system); the ones set aside are kept as `.outlier_*` files and listed at the end of
   the Fig 13 table in `summary.txt`.
-- **Expected Results**: Hedices recovers in 0.5–0.7 s (median 0.55 s), ahead of every baseline: Ray 1.2–2.1 s
+- **Expected Results**: Deneb recovers in 0.5–0.7 s (median 0.55 s), ahead of every baseline: Ray 1.2–2.1 s
   (median 1.6 s), Dask 2–8 s (6.2 s), KubeEdge and Knative mostly 4–10 s, with single failures up to about 20 s.
 
 ## Pre-collected Results
@@ -162,10 +162,10 @@ Fig 10 in `fig10_r{1,2,3}/`, Fig 11, Table 4 and Fig 12 in `bexp_r{1,2,3}/`, Fig
 
 ## Known Deviations
 
-- **Fig 6**: W2 α=0 and W1 nocache lie above the paper (favourable to Hedices).
+- **Fig 6**: W2 α=0 and W1 nocache lie above the paper (favourable to Deneb).
 - **Fig 7**: α=0 W2 lies above the paper: W2's last edge stage runs after the cloud-tier `aggregate`, and α=0 sends it
   with that dispatch to the AGX. RR is 17 % (one AGX of six devices; the paper's testbed has two of ten).
-- **Fig 10**: Dask W2 / W3 are relatively slower than in the paper; Knative W4 is lower (1.58 against 1.71). Hedices
+- **Fig 10**: Dask W2 / W3 are relatively slower than in the paper; Knative W4 is lower (1.58 against 1.71). Deneb
   W1 settles in one of two layouts (about 22 or 25 ms), so the W1 ratios move by about 0.1 between runs.
 - **Fig 11**: Transfer is 1–2 % of an instance (paper about 5 %).
 

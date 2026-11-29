@@ -101,7 +101,7 @@
  },
  "fig11_hedices_breakdown_ms": {},
  "fig11_baseline_breakdown_ms": {},
- "fig11_note": "Per-component breakdown is instrumented in Hedices only; Ray/Dask internals are not instrumented, so only their end-to-end totals are reported.",
+ "fig11_note": "Per-component breakdown is instrumented in Deneb only; Ray/Dask internals are not instrumented, so only their end-to-end totals are reported.",
  "table3": {
   "measured": {
    "hedices": {
@@ -207,7 +207,7 @@
     38.8
    ]
   },
-  "note": "wire = all bytes sent by all nodes in the measurement window / instances (includes input/output data); deploy_path = Hedices function packages + references + stage metadata, excluding inputs."
+  "note": "wire = all bytes sent by all nodes in the measurement window / instances (includes input/output data); deploy_path = Deneb function packages + references + stage metadata, excluding inputs."
  },
  "fig11_breakdown_ms": {
   "hedices": {}

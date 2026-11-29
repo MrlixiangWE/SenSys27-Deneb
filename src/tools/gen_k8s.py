@@ -1,6 +1,6 @@
 """Generate the KubeEdge / Knative deployment files of W1-W4 (LOC table, paper §3.5).
 
-Each stage keeps the tier, CPU and memory it declares under Hedices (@Stem); edge stages get 4
+Each stage keeps the tier, CPU and memory it declares under Deneb (@Stem); edge stages get 4
 replicas and cloud stages 2 (KubeEdge replicas, Knative min-scale).  Images are split by native
 runtime (base / onnx / torch) so an edge pod pulls only what its stage imports.  Model stages
 preload their model before the port opens, bound native threads with OMP_NUM_THREADS and serve

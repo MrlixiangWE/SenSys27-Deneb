@@ -52,7 +52,7 @@ def fmt(v, nd=1):
     return "-" if v is None else f"{v:.{nd}f}"
 
 SYS = ["hedices", "ray", "dask", "kubeedge", "knative"]
-SYS_NAME = {"hedices": "Hedices", "ray": "Ray", "dask": "Dask", "kubeedge": "KubeEdge", "knative": "Knative"}
+SYS_NAME = {"hedices": "Deneb", "ray": "Ray", "dask": "Dask", "kubeedge": "KubeEdge", "knative": "Knative"}
 MODE_NAME = {"full": "full", "alpha0": "α=0", "static": "static", "rr": "RR", "nocache": "nocache"}
 # Fig 7, share of edge-stage dispatches on the AGX, % (the paper's heatmap, AGX column)
 PAPER_FIG7 = {"full": [6.33, 8.77, 9.27, 6.34], "alpha0": [19.08, 11.56, 11.84, 11.35], "static": [61.31, 60.16, 72.22, 55.23],
@@ -126,7 +126,7 @@ def fig6():
 
 def fig10():
     rounds = sorted(glob.glob(os.path.join(R, "fig10_r*"))) or sorted(glob.glob(os.path.join(R, "bexp_r*")))
-    print("\n== Fig 10: end-to-end latency relative to Hedices, the bar labels"
+    print("\n== Fig 10: end-to-end latency relative to Deneb, the bar labels"
           + (f" (median of {len(rounds)} round{'s' if len(rounds) != 1 else ''}; paper in brackets)" if rounds else " (paper in brackets)"))
     if not rounds:
         print("   not run")
@@ -141,7 +141,7 @@ def fig10():
         h = med[("hedices", w)]
         rows.append((w, [f"1.00× ({h:.1f} ms)" if h else "-"]
                      + [cell(med[(s, w)] / h if med[(s, w)] and h else None, ref[i], nd=2, unit="×") for s, ref in PAPER["fig10"].items()]))
-    table(["Hedices"] + [SYS_NAME[s] for s in PAPER["fig10"]], rows, first=4, width=16)
+    table(["Deneb"] + [SYS_NAME[s] for s in PAPER["fig10"]], rows, first=4, width=16)
 
 
 def fig11():
@@ -161,7 +161,7 @@ def fig11():
             x = (d.get(s) or {}).get(w)
             if x:
                 rows.append((SYS_NAME[s], [f"{x[k]:.2f}" for k in parts] + [f"{sum(x.values()):.1f}"]))
-        print(f"   {WL_NAME[w]}   (Hedices Transfer {100 * h['Transfer'] / (sum(h.values()) or 1):.1f} % of the bar; paper about 5 %)")
+        print(f"   {WL_NAME[w]}   (Deneb Transfer {100 * h['Transfer'] / (sum(h.values()) or 1):.1f} % of the bar; paper about 5 %)")
         table(parts + ["Total"], rows, first=10, width=10)
 
 def fig7():
@@ -417,7 +417,7 @@ def dask_stage_io(rnd, w):
 
 def table3():
     # Table 4: all network traffic per instance in steady state (framework messages and the application data
-    # that crosses nodes; e10 phase of every bexp round, median), and the ratio to Hedices
+    # that crosses nodes; e10 phase of every bexp round, median), and the ratio to Deneb
     # the bexp rounds, else the table3 step on its own (the same two phases), else the fig10 rounds (no session)
     rounds = sorted(glob.glob(os.path.join(R, "bexp_r*"))) or \
         [d for d in [os.path.join(R, "table3")] if os.path.isdir(os.path.join(d, "e10"))]
@@ -437,7 +437,7 @@ def table3():
     for w in WL:
         if ("dask", w) in wire and ("dask_io", w) in wire:
             wire[("dask", w)] = [statistics.median(wire[("dask", w)]) + statistics.median(wire[("dask_io", w)])]
-    print("\n== Table 4: network traffic per instance in steady state, KB, and its ratio to Hedices (paper in brackets)"
+    print("\n== Table 4: network traffic per instance in steady state, KB, and its ratio to Deneb (paper in brackets)"
           "\n   Dask: plus its application data counted at the stage boundaries (its fused tier tasks keep it off the wire)")
     if not wire:
         print("   not run")
@@ -451,7 +451,7 @@ def table3():
         return
     rows = [(names[w], [cell(val[(s, w)], PAPER["table3"][s][i], nd=1) for s in systems]) for i, w in enumerate(WL)]
     table([SYS_NAME[s] for s in systems], rows, first=15, width=14)
-    print("\n   ratio to Hedices (paper in brackets)")
+    print("\n   ratio to Deneb (paper in brackets)")
     ratio = [(names[w], [cell(val[(s, w)] / val[("hedices", w)] if val[(s, w)] is not None and val[("hedices", w)] else None,
                               PAPER["table3"][s][i] / PAPER["table3"]["hedices"][i], nd=1, unit="×") for s in systems[1:]])
              for i, w in enumerate(WL)]

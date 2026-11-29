@@ -135,7 +135,7 @@ step_fig9() {
 }
 
 # the two campaigns of the evaluation as one step each:
-#   hexp  Hedices alone (Fig 6 / 7 / 8 / 9): the main topology for Fig 6, Fig 7 and
+#   hexp  Deneb alone (Fig 6 / 7 / 8 / 9): the main topology for Fig 6, Fig 7 and
 #         Fig 8, then Fig 9 on its three-worker topology (on six workers W1 / W2 do not queue: -2 / +2 %)
 #   bexp  the comparison with the baselines (Table 4, Fig 10 / 11 / 12) as plan eB, ROUNDS rounds: per system,
 #         steady state then the deployment session for each workload, then bursts (all five systems); the

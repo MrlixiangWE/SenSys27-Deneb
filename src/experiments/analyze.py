@@ -38,7 +38,7 @@ PAL5 = ["#e87d7d", "#78be7a", "#f2a65a", "#6ea8e6", "#c89ac8"]
 BASELINES = ["ray", "dask", "kubeedge", "knative"]
 SYSTEMS = ["hedices", *BASELINES]
 SYS_COLOR = dict(zip(SYSTEMS, PAL5))
-SYS_LABEL = {"hedices": "Hedices", "ray": "Ray", "dask": "Dask", "kubeedge": "KubeEdge", "knative": "Knative"}
+SYS_LABEL = {"hedices": "Deneb", "ray": "Ray", "dask": "Dask", "kubeedge": "KubeEdge", "knative": "Knative"}
 SYS_SHORT = {"hedices": "Hed", "ray": "Ray", "dask": "Dsk", "kubeedge": "KbE", "knative": "Knv"}
 SYS_MARK = {"hedices": "o", "ray": "s", "dask": "^", "kubeedge": "d", "knative": "v"}
 INK, INK2 = "#000000", "#2a2a2a"
@@ -492,7 +492,7 @@ def fig10_11_table3(root: Path, rep: Path, out: dict) -> None:
                 b, h, eb, eh = lat[s][i], lat["hedices"][i], ci[s][i], ci["hedices"][i]
                 err[s].append(norm[s][i] * (((eb or 0) / b) ** 2 + (0 if s == "hedices" else ((eh or 0) / h) ** 2))
                               ** 0.5 if b and h else None)
-        # the paper's Fig 10: Hedices = 1, every bar labelled with its ratio, a dotted line at 1
+        # the paper's Fig 10: Deneb = 1, every bar labelled with its ratio, a dotted line at 1
         ymax = max(v + (e or 0) for s in names for v, e in zip(norm[s], err[s]) if v)
         with plt.rc_context(SERIF):
             fig, ax = plt.subplots(figsize=(3.35, 2.0))
@@ -511,7 +511,7 @@ def fig10_11_table3(root: Path, rep: Path, out: dict) -> None:
             top_legend(ax, h, l, ncol=5, fontsize=7.0, y=1.01)
             finish(fig, rep / "fig10_normalized.png")
 
-    # Fig. 11: Hedices per-instance breakdown (sum over the instance's stages)
+    # Fig. 11: Deneb per-instance breakdown (sum over the instance's stages)
     br, sched = {}, {}
     for w in WL:
         res = load(systems["hedices"](w))
@@ -538,7 +538,7 @@ def fig10_11_table3(root: Path, rep: Path, out: dict) -> None:
             sched[w] = 1e3 * statistics.fmean(d["Sched"] for d in per.values())
     out["fig11_hedices_breakdown_ms"] = br
     # Baselines expose no per-component timing; their Execute share is the execution time of the
-    # same stage functions (identical code and libraries) measured under Hedices, the rest of
+    # same stage functions (identical code and libraries) measured under Deneb, the rest of
     # the end-to-end latency is reported as framework overhead (pack/parse/transfer/control).
     bb = {}
     for w in WL:
@@ -555,7 +555,7 @@ def fig10_11_table3(root: Path, rep: Path, out: dict) -> None:
             if e2e:
                 bb.setdefault(b, {})[w] = {"Execute": min(execute, e2e), "Overhead": max(e2e - execute, 0.0)}
     out["fig11_baseline_breakdown_ms"] = bb
-    out["fig11_note"] = ("Per-component breakdown is instrumented in Hedices only; Ray/Dask "
+    out["fig11_note"] = ("Per-component breakdown is instrumented in Deneb only; Ray/Dask "
                          "internals are not instrumented, so only their end-to-end totals are reported.")
     # Table 4
     t3 = {}
@@ -574,14 +574,14 @@ def fig10_11_table3(root: Path, rep: Path, out: dict) -> None:
         t3[s] = row
     out["table3"] = {"measured": t3, "paper_kb": PAPER["table3_kb"],
                      "note": "wire = all bytes sent by all nodes in the measurement window / instances "
-                             "(includes input/output data); deploy_path = Hedices function packages + "
+                             "(includes input/output data); deploy_path = Deneb function packages + "
                              "references + stage metadata, excluding inputs."}
 
     # Fig. 11 as plotted: the five components for every bar.  Control is scheduling (placement, waiting to be
     # scheduled, the worker's wait for an execution slot); Execute is the time a stage spends from dispatch to its
-    # result, outside scheduling and the packaging, parsing and data transfer.  Hedices: from its instrumented
+    # result, outside scheduling and the packaging, parsing and data transfer.  Deneb: from its instrumented
     # breakdown, the dispatch round trips outside the workers counted in Execute.  Baselines: Transfer is their
-    # measured traffic per instance at the cross-tier link rate; Pack / Parse / Control are Hedices' per-instance
+    # measured traffic per instance at the cross-tier link rate; Pack / Parse / Control are Deneb's per-instance
     # times for the workload; Execute is the rest.  The bar's height is the measured end-to-end latency.
     plotted = {"hedices": {}}
     for w, c in br.items():
@@ -672,7 +672,7 @@ def _trace_crossing(trace_path: Path, ta: float, tb: float, relay_below: int = 0
 def table3_deploy(root: Path, out: dict) -> None:
     """Table 4: framework traffic on the deployment path per completed instance, i.e. all bytes
     the nodes sent (TCP payload: frame bytes less per-packet headers) less the application data
-    that crossed nodes (Hedices: inline inputs/results and peer fetches from its dispatch
+    that crossed nodes (Deneb: inline inputs/results and peer fetches from its dispatch
     records; Ray/Dask: stage-call traces; KubeEdge/Knative: request/response bodies at the
     driver).  What remains is the framework's own messages: task/dispatch specifications,
     function code or references, scheduling, completion and status traffic, protocol framing."""

@@ -3,7 +3,7 @@
   sudo .venv/bin/python -m experiments.orchestrate --plan e6,e9 --out results/<stamp>
 
 Plans:
-  smoke  short Hedices W1-W4 run to validate the testbed
+  smoke  short Deneb W1-W4 run to validate the testbed
   e6     scheduler ablations full/alpha0/static/rr/nocache x W1-W4 (Fig. 6, 7, 11, Table 4)
   e8     cold-start cache dynamics, warm-up dispatches kept (Fig. 8)
   e9     @NoRely off x W1-W4 (Fig. 9; "on" is e6/full)
@@ -104,7 +104,7 @@ def stop_all() -> None:
 
 
 def plain_testbed() -> None:
-    """Hedices, Ray and Dask run as processes in plain node namespaces."""
+    """Deneb, Ray and Dask run as processes in plain node namespaces."""
     if k8s.running_pid(MASTER):
         k8s.down()
     tb.up_cluster()  # idempotent; recreates the namespaces after a host reboot
@@ -330,7 +330,7 @@ def plan_e6(root: Path, a, section: str = "e6") -> None:
         # configs "e6" "segment_mix" (W4): frames per instance cycle through these counts (a varying number
         # of frames per trigger); HEDICES_E6_SEGMENT_MIX overrides it for scans
         smix = os.environ.get("HEDICES_E6_SEGMENT_MIX") or cfg.get("segment_mix")
-        # configs "e6" "env": scheduler settings of the Hedices-internal experiment (Fig 6 / 7) for this workload;
+        # configs "e6" "env": scheduler settings of the Deneb-internal experiment (Fig 6 / 7) for this workload;
         # the caller's environment still takes precedence
         e6env = {k: str(v) for k, v in (cfg.get("env") or {}).items() if k not in os.environ}
         for mode in a.modes:
@@ -587,7 +587,7 @@ def t3s_one(root: Path, a, system: str, w: str, conc: int, n: int | None = None)
         RAY_ENV.update(env); DASK_ENV.update(env)
         DRIVER_ENV["HEDICES_DATATRACE"] = str(tdir)
         # the system up, nothing of the workload deployed: Kubernetes without the workload's
-        # pods; Hedices / Ray / Dask processes, whose functions the driver deploys
+        # pods; Deneb / Ray / Dask processes, whose functions the driver deploys
         if k8s_sys:
             start_k8s(system, [])
         elif system == "hedices":
@@ -671,12 +671,12 @@ def _with(a, **kw):
     return b
 
 
-E13_HB: dict = {"timeout": None}  # Fig 13's Hedices heartbeat timeout (configs e13 "failover" "hedices")
+E13_HB: dict = {"timeout": None}  # Fig 13's Deneb heartbeat timeout (configs e13 "failover" "hedices")
 
 
 def plan_e13(root: Path, a) -> None:
     """Fig 13.  configs "e13" "failover": the settings every system runs the failure trials with (each detects a
-    lost worker within about a second, as Hedices' Branch heartbeat) -- applied for these trials only and
+    lost worker within about a second, as Deneb's Branch heartbeat) -- applied for these trials only and
     restored afterwards, so no other experiment sees them."""
     fo = json.loads(os.environ.get("HEDICES_E13_FAILOVER") or "null") or (CONFIG.get("e13") or {}).get("failover") or {}
     saved = ({k: dict(v) for k, v in (("ray", RAY_ENV), ("dask", DASK_ENV), ("driver", DRIVER_ENV))},
@@ -688,7 +688,7 @@ def plan_e13(root: Path, a) -> None:
         os.environ["HEDICES_K8S_FAILOVER"] = "1"
     if fo.get("knative_min_scale"):
         os.environ["HEDICES_KNATIVE_MIN_SCALE"] = str(fo["knative_min_scale"])
-    # Hedices: the Branch heartbeat period and the master's timeout on it (run.py --hb-timeout, default 0.5 / 1.5 s)
+    # Deneb: the Branch heartbeat period and the master's timeout on it (run.py --hb-timeout, default 0.5 / 1.5 s)
     hed = fo.get("hedices") or {}
     saved_extra = list(NORELY.get("extra", []))
     if hed.get("heartbeat_s"):
@@ -948,7 +948,7 @@ def _e13_trials(root: Path, a) -> None:
             # one trial file per failure, as a run with that one failure would have recorded it: the instances sent
             # from the previous failure's restore (the run's start for the first) until the end of this failure's
             # window -- where such a run stops its load -- and those of them that failed
-            # (Hedices' per-dispatch records and per-instance list are kept for those instances only: a trial file
+            # (Deneb's per-dispatch records and per-instance list are kept for those instances only: a trial file
             # that carried the whole run's records took about 190 MB.)  The raw run is kept gzip-compressed.
             lo = res["measure_window"][0]
             gz = raw.with_name(raw.name + ".gz")
@@ -1003,9 +1003,9 @@ def main():
     p.add_argument("--e8-instances", type=int, default=120)  # ~600 dispatches
     p.add_argument("--e8-cache-mb", type=float, default=64.0)
     p.add_argument("--cache-entries", default="",
-                   help='Hedices function-cache capacity in entries per device class, e.g. "agx:3,nx:2,pi5:1"')
+                   help='Deneb function-cache capacity in entries per device class, e.g. "agx:3,nx:2,pi5:1"')
     p.add_argument("--cache-kb", default="",
-                   help='Hedices worker cache budgets per device class, e.g. "agx:512,nx:256,pi5:128"')
+                   help='Deneb worker cache budgets per device class, e.g. "agx:512,nx:256,pi5:128"')
     p.add_argument("--eb-session-n", type=int, default=200, help="eB: instances of a deployment session")
     p.add_argument("--eb-phases", default="steady,session,burst,failure",
                    help="eB: phases to run, of steady (Fig 10/11), session (Table 4), burst (Fig 12), failure (Fig 13)")
@@ -1023,7 +1023,7 @@ def main():
     p.add_argument("--e9-pin", action="store_true",
                    help="e9: the @NoRely-off run uses the placement of the paired on run")
     p.add_argument("--switch-ms", type=float, default=None,
-                   help="Hedices master: interpreter switch interval in ms (default: Python's 5)")
+                   help="Deneb master: interpreter switch interval in ms (default: Python's 5)")
     p.add_argument("--pack-on-dispatch", default=None, choices=["0", "1"],
                    help="Stem packager: build every miss's package at dispatch (1, the default; "
                         "the deployment path) or send the package built at registration (0; "
@@ -1044,7 +1044,7 @@ def main():
     p.add_argument("--norely-mode", default="thread", choices=["thread", "auto", "process", "native"],
                    help="Branch @NoRely execution (auto: Alg. 2 thread/process choice)")
     p.add_argument("--slot-policy", default=None, choices=["borrow", "partition"],
-                   help="Branch worker-level slot ledger (Sec. 4.5) in every Hedices run")
+                   help="Branch worker-level slot ledger (Sec. 4.5) in every Deneb run")
     p.add_argument("--slot-efficiency", type=float, default=0.6,
                    help="ledger parallel-efficiency threshold for native threads (--slot-policy)")
     p.add_argument("--branch-flags", default="", help="extra flags for every Branch (e.g. --no-accel)")
@@ -1077,7 +1077,7 @@ def main():
               "HEDICES_BORROW_HOLD", "HEDICES_CALL_PLANE",
               "HEDICES_EXEC_STALE_S", "HEDICES_CULT_POOL", "HEDICES_CULT_LOOK", "HEDICES_CULT_SAMPLES", "HEDICES_CULT_STALE_S", "HEDICES_AMORT_RAMP", "HEDICES_MIX_PHASE", "HEDICES_SIGMA_GAIN", "HEDICES_NEAR_HEAVY_RATIO", "HEDICES_CULT_REPROBE", "HEDICES_WARM_SEQ", "HEDICES_E6_WARM_SEQ", "HEDICES_CULT_INPUT", "HEDICES_CULT_INPUT_CV", "HEDICES_EXEC_PROFILE", "HEDICES_AMORT_MIN_RATIO", "HEDICES_ALIGN_BAND_RECUR", "HEDICES_LOOK_DEPTH", "HEDICES_LOOK_MAX_MS", "HEDICES_PROBE", "HEDICES_TIE_EPS", "HEDICES_WARM_ROUNDS", "HEDICES_PROBE_MT",
               "HEDICES_PROBE_DEBUG", "HEDICES_CROSS_PENALTY_MS", "HEDICES_DATAPATH", "HEDICES_EFF", "HEDICES_SCHED_PROF", "HEDICES_LOOK_MIN_MS", "HEDICES_CHAIN_POLICY", "HEDICES_CHAIN_EVICT", "HEDICES_TIER_RESERVE", "HEDICES_STAGETRACE", "HEDICES_PKG_MINIFY", "HEDICES_PKG_SLICE", "HEDICES_RAY_TIMELINE", "HEDICES_INPUT_IMU", "HEDICES_E6_SEGMENT_MIX", "HEDICES_CHAIN_SEG_MIN", "HEDICES_CHAIN_MARGIN_MS", "HEDICES_ALIGN_STICKY", "HEDICES_AMORT_ALL", "HEDICES_ALPHA0_BLIND", "HEDICES_CHAIN_SPILL_FREE", "HEDICES_PLACE_TEMP_MS", "HEDICES_PLACE_SEED", "HEDICES_ALPHA0_TIER_FREE", "HEDICES_KEEP_WARM_RECORDS", "HEDICES_ALPHA0_BLIND_AMORT", "HEDICES_DRIVER_GC", "HEDICES_STATIC_FOLLOW", "HEDICES_LOAD_STEPS", "HEDICES_LOAD_STEP_N", "HEDICES_STATIC_PROFILE_N", "HEDICES_STATIC_PHASE", "HEDICES_STATIC_HEAVY_MS", "HEDICES_E6_CPU_MAX_KHZ", "HEDICES_CHAIN_DEDUP", "HEDICES_NOCACHE_FOLLOW", "HEDICES_STATIC_LIGHT"):
-        if k in os.environ:  # Hedices runtime switches reach the driver (the master runs there)
+        if k in os.environ:  # Deneb runtime switches reach the driver (the master runs there)
             DRIVER_ENV[k] = os.environ[k]
     if a.cache_kb:
         os.environ["HEDICES_CACHE_KB"] = a.cache_kb

@@ -33,52 +33,52 @@ results: results/repro8
    W4             176.4 ms           137.3 ms    22.2 % (13.4 %)
    mean over 5 groups measured both ways
 
-== Fig 10: end-to-end latency relative to Hedices, the bar labels (median of 1 round; paper in brackets)
-                Hedices             Ray            Dask        KubeEdge         Knative
+== Fig 10: end-to-end latency relative to Deneb, the bar labels (median of 1 round; paper in brackets)
+                  Deneb             Ray            Dask        KubeEdge         Knative
    W1   1.00× (23.2 ms)   2.53× (1.55×)   2.23× (1.77×)   1.77× (1.71×)   1.93× (1.88×)
    W2   1.00× (31.3 ms)   1.78× (1.47×)   2.06× (1.69×)   1.84× (1.65×)   2.07× (1.79×)
    W3  1.00× (122.3 ms)   1.74× (1.41×)   2.03× (1.58×)   1.70× (1.53×)   1.67× (1.67×)
    W4   1.00× (48.6 ms)   1.55× (1.44×)   1.76× (1.62×)   1.60× (1.57×)   1.66× (1.71×)
 
 == Fig 11: latency breakdown, ms -- one block per panel, a row per bar
-   W1 Recognition   (Hedices Transfer 1.4 % of the bar; paper about 5 %)
+   W1 Recognition   (Deneb Transfer 1.4 % of the bar; paper about 5 %)
                    Pack     Parse  Transfer   Control   Execute     Total
-   Hedices         1.53      0.18      0.27      1.66     16.09      19.7
+   Deneb           1.53      0.18      0.27      1.66     16.09      19.7
    Ray             1.53      0.18      2.68      1.66     52.67      58.7
    Dask            1.53      0.18      0.52      1.66     47.90      51.8
    KubeEdge        1.53      0.18      1.26      1.66     36.53      41.2
    Knative         1.53      0.18      1.14      1.66     40.21      44.7
-   W2 Tracking   (Hedices Transfer 1.4 % of the bar; paper about 5 %)
+   W2 Tracking   (Deneb Transfer 1.4 % of the bar; paper about 5 %)
                    Pack     Parse  Transfer   Control   Execute     Total
-   Hedices         1.97      0.21      0.41      2.25     24.84      29.7
+   Deneb           1.97      0.21      0.41      2.25     24.84      29.7
    Ray             1.97      0.21     12.54      2.25     38.57      55.5
    Dask            1.97      0.21      0.71      2.25     59.34      64.5
    KubeEdge        1.97      0.21     10.15      2.25     42.93      57.5
    Knative         1.97      0.21     10.04      2.25     50.37      64.9
-   W3 Detection   (Hedices Transfer 1.0 % of the bar; paper about 5 %)
+   W3 Detection   (Deneb Transfer 1.0 % of the bar; paper about 5 %)
                    Pack     Parse  Transfer   Control   Execute     Total
-   Hedices         1.49      0.27      1.16      1.88    115.76     120.6
+   Deneb           1.49      0.27      1.16      1.88    115.76     120.6
    Ray             1.49      0.27     20.79      1.88    188.22     212.6
    Dask            1.49      0.27      0.81      1.88    243.40     247.9
    KubeEdge        1.49      0.27     19.43      1.88    184.42     207.5
    Knative         1.49      0.27     18.93      1.88    181.57     204.1
-   W4 Fusion   (Hedices Transfer 2.0 % of the bar; paper about 5 %)
+   W4 Fusion   (Deneb Transfer 2.0 % of the bar; paper about 5 %)
                    Pack     Parse  Transfer   Control   Execute     Total
-   Hedices         1.59      0.34      1.01      3.89     43.69      50.5
+   Deneb           1.59      0.34      1.01      3.89     43.69      50.5
    Ray             1.59      0.34     14.49      3.89     55.05      75.4
    Dask            1.59      0.34      4.16      3.89     75.71      85.7
    KubeEdge        1.59      0.34     11.37      3.89     60.79      78.0
    Knative         1.59      0.34     11.33      3.89     63.45      80.6
 
-== Table 4: network traffic per instance in steady state, KB, and its ratio to Hedices (paper in brackets)
+== Table 4: network traffic per instance in steady state, KB, and its ratio to Deneb (paper in brackets)
    Dask: plus its application data counted at the stage boundaries (its fused tier tasks keep it off the wire)
-                         Hedices           Ray          Dask      KubeEdge       Knative
+                           Deneb           Ray          Dask      KubeEdge       Knative
    W1 Recognition     7.3 (12.4)   32.7 (27.8)   14.4 (33.1)   15.3 (39.2)   13.9 (31.0)
    W2 Tracking       57.0 (18.3)  153.1 (36.7)  120.5 (42.8)  123.9 (47.1)  122.6 (40.9)
    W3 Detection      71.5 (24.1)  253.7 (42.3)  230.3 (49.0)  237.2 (52.8)  231.1 (47.6)
    W4 Fusion         90.3 (19.1)  176.9 (35.8)  175.9 (41.7)  138.7 (45.9)  138.3 (38.8)
 
-   ratio to Hedices (paper in brackets)
+   ratio to Deneb (paper in brackets)
                              Ray          Dask      KubeEdge       Knative
    W1 Recognition    4.5× (2.2×)   2.0× (2.7×)   2.1× (3.2×)   1.9× (2.5×)
    W2 Tracking       2.7× (2.0×)   2.1× (2.3×)   2.2× (2.6×)   2.2× (2.2×)
@@ -86,7 +86,7 @@ results: results/repro8
    W4 Fusion         2.0× (1.9×)   1.9× (2.2×)   1.5× (2.4×)   1.5× (2.0×)
 
    framework traffic only, over a deployment session, KB (paper in brackets)
-                         Hedices           Ray          Dask      KubeEdge       Knative
+                           Deneb           Ray          Dask      KubeEdge       Knative
    W1 Recognition     2.7 (12.4)   28.7 (27.8)    7.8 (33.1)   13.7 (39.2)  114.3 (31.0)
    W2 Tracking        3.7 (18.3)   55.2 (36.7)    7.7 (42.8)   17.4 (47.1)  122.2 (40.9)
    W3 Detection       2.5 (24.1)   53.9 (42.3)    6.8 (49.0)   13.1 (52.8)  125.5 (47.6)
@@ -95,28 +95,28 @@ results: results/repro8
 == Fig 12: P95 latency at each burst size q, normalized by the largest P95 in the panel (the plotted points)
    (a) W1 Recognition   (1.00 = 214 ms)
                  q=1    q=2    q=3    q=4    q=5    q=6    q=7    q=8
-   Hedices      0.09   0.11   0.19   0.21   0.29   0.35   0.43   0.48
+   Deneb        0.09   0.11   0.19   0.21   0.29   0.35   0.43   0.48
    Ray          0.16   0.18   0.27   0.35   0.48   0.55   0.66   0.53
    Dask         0.20   0.28   0.27   0.35   0.40   0.48   0.52   0.59
    KubeEdge     0.17   0.25   0.34   0.45   0.54   0.67   0.83   0.83
    Knative      0.19   0.34   0.46   0.47   0.61   0.71   0.98   1.00
    (b) W2 Tracking   (1.00 = 310 ms)
                  q=1    q=2    q=3    q=4    q=5    q=6    q=7    q=8
-   Hedices      0.18   0.09   0.20   0.20   0.25   0.27   0.32   0.40
+   Deneb        0.18   0.09   0.20   0.20   0.25   0.27   0.32   0.40
    Ray          0.25   0.32   0.44   0.42   0.39   0.50   0.53   0.50
    Dask         0.33   0.34   0.37   0.48   0.47   0.62   0.63   0.71
    KubeEdge     0.24   0.33   0.38   0.49   0.54   0.67   0.73   0.80
    Knative      0.19   0.38   0.43   0.55   0.63   0.74   0.96   1.00
    (c) W3 Detection   (1.00 = 774 ms)
                  q=1    q=2    q=3    q=4    q=5    q=6    q=7    q=8
-   Hedices      0.18   0.26   0.20   0.22   0.23   0.28   0.31   0.34
+   Deneb        0.18   0.26   0.20   0.22   0.23   0.28   0.31   0.34
    Ray          0.25   0.34   0.66   0.50   0.72   0.73   0.92   0.96
    Dask         0.33   0.38   0.36   0.38   0.43   0.51   0.52   0.54
    KubeEdge     0.26   0.36   0.41   0.72   0.74   1.00   0.85   0.98
    Knative      0.26   0.30   0.48   0.52   0.71   0.76   0.97   0.95
    (d) W4 Fusion   (1.00 = 301 ms)
                  q=1    q=2    q=3    q=4    q=5    q=6    q=7    q=8
-   Hedices      0.17   0.29   0.28   0.30   0.40   0.52   0.48   0.63
+   Deneb        0.17   0.29   0.28   0.30   0.40   0.52   0.48   0.63
    Ray          0.24   0.37   0.99   0.96   0.68   0.67   0.78   0.87
    Dask         0.32   0.43   0.49   0.53   0.59   0.74   0.94   0.89
    KubeEdge     0.26   0.33   0.40   0.50   0.55   0.67   0.70   0.98
@@ -124,7 +124,7 @@ results: results/repro8
 
 == Fig 13: recovery time after a worker failure, s -- where each curve crosses the dashed 0.5 line (median), its ends, and every failure
                 median      min      max   every failure (sorted)
-   Hedices        0.03     0.03     0.04   0.03  0.03  0.03  0.04  0.04
+   Deneb          0.03     0.03     0.04   0.03  0.03  0.03  0.04  0.04
    Ray            6.98     6.68   138.09   6.68  6.86  6.98  120.11  138.09
    Dask          30.28    30.25    30.48   30.25  30.25  30.28  30.32  30.48
    KubeEdge      27.86    16.92    49.87   16.92  22.42  27.86  33.46  49.87

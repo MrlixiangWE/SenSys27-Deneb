@@ -1028,7 +1028,7 @@ class Branch:
 
 
 def main(argv=None):
-    p = argparse.ArgumentParser(description="Hedices Branch (worker daemon)")
+    p = argparse.ArgumentParser(description="Deneb Branch (worker daemon)")
     p.add_argument("--id", required=True)
     p.add_argument("--master", required=True, help="host:port of the Stem master")
     p.add_argument("--listen", default="0.0.0.0:0")

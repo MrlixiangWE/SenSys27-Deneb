@@ -1,4 +1,4 @@
-"""System adapters: Hedices, Ray and Dask run the same stage functions and inputs.
+"""System adapters: Deneb, Ray and Dask run the same stage functions and inputs.
 
 Each adapter turns a workload module into ``run_one(args, kwargs) -> result``.
 The stage DAG comes from the same Workflow trace for every system; stage

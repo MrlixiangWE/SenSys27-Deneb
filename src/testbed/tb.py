@@ -12,7 +12,7 @@ into one L2 segment.  Commands for nodes on other hosts run there over SSH (key
 TOPO["ssh_key"], passwordless sudo); the master's host runs the orchestration.
 
   tb.py up | down | status
-  tb.py start-branches [--mode M]     start one Hedices Branch per worker
+  tb.py start-branches [--mode M]     start one Deneb Branch per worker
   tb.py stop [PATTERN]                stop hed-* units (default: all)
   tb.py kill NODE                     SIGKILL every unit of NODE (failure injection)
   tb.py run NODE --unit U -- CMD...   run CMD as the user inside NODE (waits, streams output)
@@ -477,7 +477,7 @@ def unit_cmd(n: dict, unit: str, argv: list[str], wait: bool, env: dict | None =
            f"--property=NetworkNamespacePath=/run/netns/{ns(n)}", f"--uid={USER}", f"--gid={USER}",
            f"--working-directory={ROOT}", f"--setenv=HOME={HOME}",
            # native thread pools are left to each system's own default (Ray sizes them to a task's
-           # num_cpus, Dask and the libraries to the node's cores, the Hedices Branch to its slots)
+           # num_cpus, Dask and the libraries to the node's cores, the Deneb Branch to its slots)
            "--setenv=PYTHONUNBUFFERED=1",
            f"--setenv=HEDICES_NODE={n['name']}", f"--setenv=HEDICES_IP={n['ip']}",
            # node-local model/data assets, wherever a framework unpacks the application code

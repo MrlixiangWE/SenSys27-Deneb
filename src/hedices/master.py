@@ -608,8 +608,8 @@ class Master:
         sched_s = perf() - t0
         t1 = perf()
         msg, d = self._prepare(inst, nid, w, t_ready, t0, sched_s, sigma, info, force, workers)
-        # chaining belongs to the Hedices runtime: the external policies (rr, static) do not chain; nocache is the
-        # Hedices runtime without its cache and keeps it -- placed by the static rule, a successor rides on its
+        # chaining belongs to the Deneb runtime: the external policies (rr, static) do not chain; nocache is the
+        # Deneb runtime without its cache and keeps it -- placed by the static rule, a successor rides on its
         # predecessor's dispatch when the rule itself puts it on the same worker (_chain asks the rule, no
         # StemSched override of the placement)
         if force is None and self.chaining and (CHAIN_POLICY or self.mode not in ("rr", "static")):

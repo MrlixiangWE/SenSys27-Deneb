@@ -213,7 +213,7 @@ PyMethodDef module_methods[] = {
     {"die_with_parent", die_with_parent, METH_NOARGS, "SIGKILL this process when its parent exits"},
     {nullptr, nullptr, 0, nullptr}};
 
-PyModuleDef module = {PyModuleDef_HEAD_INIT, "_hedx", "Hedices native execution channel", -1,
+PyModuleDef module = {PyModuleDef_HEAD_INIT, "_hedx", "Deneb native execution channel", -1,
                       module_methods};
 
 }  // namespace

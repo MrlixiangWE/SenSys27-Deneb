@@ -22,7 +22,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent / "apps"
 FW = ["hedices", "ray", "dask", "kubeedge", "knative"]
-NAMES = {"hedices": "Hedices", "ray": "Ray", "dask": "Dask", "kubeedge": "KubeEdge", "knative": "Knative"}
+NAMES = {"hedices": "Deneb", "ray": "Ray", "dask": "Dask", "kubeedge": "KubeEdge", "knative": "Knative"}
 WL = {"w1": "W1 Recognition", "w2": "W2 Tracking", "w3": "W3 Detection", "w4": "W4 Fusion"}
 COMMON = {"w1": ["assets.py", "w1.py"], "w2": ["assets.py", "yolox.py", "w2.py"],
           "w3": ["assets.py", "w3.py"], "w4": ["assets.py", "yolox.py", "w4.py"]}
