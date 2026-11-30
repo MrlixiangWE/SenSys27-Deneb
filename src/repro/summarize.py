@@ -13,7 +13,8 @@ R = sys.argv[1] if len(sys.argv) > 1 else "results/repro"
 WL = ["W1", "W2", "W3", "W4"]
 MODES = ["alpha0", "static", "rr", "nocache"]
 PAPER = {
-    "fig6": {"alpha0": [4, 7, 6, 6], "static": [10, 18, 12, 12], "rr": [24, 26, 14, 19], "nocache": [47, 47, 26, 32]},
+    "fig6": {"alpha0": [6.2, 5.4, 4.1, 3.9], "static": [10.7, 16.8, 9.5, 10.1], "rr": [22.3, 27.6, 14.8, 18.4],
+             "nocache": [45.6, 48.9, 24.8, 31.2]},  # the camera-ready paper's Fig 6 bar labels
     "fig10": {"ray": [1.55, 1.47, 1.41, 1.44], "dask": [1.77, 1.69, 1.58, 1.62],
               "kubeedge": [1.71, 1.65, 1.53, 1.57], "knative": [1.88, 1.79, 1.67, 1.71]},
     "fig9": [16, 17, 18, 13],
@@ -118,7 +119,7 @@ def fig6():
                 v = mean_ms(os.path.join(d, "e6", f"hedices_{m}_{w}.json"))
                 if v is not None and f:
                     inc.append(100 * (v - f) / f)
-            cells.append((" / ".join(f"{x:+.1f}" for x in inc) or "-") + f" ({PAPER['fig6'][m][i]:+d})")
+            cells.append((" / ".join(f"{x:+.1f}" for x in inc) or "-") + f" ({PAPER['fig6'][m][i]:+.1f})")
         rows.append((w, cells))
     wide = max(16, max(len(c) for _, cs in rows for c in cs) + 2)
     table(["full (ms)"] + [MODE_NAME[m] for m in MODES], rows, first=4, width=wide)
