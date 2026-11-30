@@ -508,8 +508,10 @@ def plan_e10(root: Path, a) -> None:
 
 
 def e10_one(root: Path, a, system: str, w: str) -> None:
-    """One steady-state run of Fig. 10/11 (configs "e10" concurrency of the workload)."""
-    conc = wl("e10", w).get("concurrency", a.concurrency)
+    """One steady-state run of Fig. 10/11 (configs "e10" concurrency of the workload; Table 4's own run reads its
+    section, --eb-section t4)."""
+    sec = getattr(a, "eb_section", "e10")
+    conc = (wl(sec, w) or wl("e10", w)).get("concurrency", a.concurrency)
     out = root / "e10" / f"{system}_{w}.json"
     if done(out):
         return
@@ -645,6 +647,11 @@ def plan_eB(root: Path, a) -> None:
     burst = set(a.eb_burst_systems.split(","))
     # --eb-phases: the phases to run (a single figure re-run takes just its own; the analysis is the same)
     ph = set(a.eb_phases.split(","))
+    # --eb-section: the configs section the run takes its per-workload load and driver settings from: e10 (Fig 10-12),
+    # or t4 -- Table 4 measured on its own setting, apart from every other figure
+    sec = a.eb_section
+    if sec != "e10":
+        DRIVER_ENV.update({k: str(v) for k, v in ((CONFIG.get(sec) or {}).get("env") or {}).items()})
     for system in a.systems:
         for w in a.workloads:
             # steady state first, exactly as plan_e10; then the session, which starts by undeploying the
@@ -653,7 +660,8 @@ def plan_eB(root: Path, a) -> None:
             if "steady" in ph:
                 e10_one(root, a, system, w)
             if "session" in ph:
-                t3s_one(root, a, system, w, wl("e10", w).get("concurrency", a.concurrency), a.eb_session_n)
+                t3s_one(root, a, system, w, (wl(sec, w) or wl("e10", w)).get("concurrency", a.concurrency),
+                        a.eb_session_n)
         if system in burst:
             if "burst" in ph:
                 plan_e12(root, _with(a, systems=[system]))
@@ -1007,6 +1015,8 @@ def main():
     p.add_argument("--cache-kb", default="",
                    help='Deneb worker cache budgets per device class, e.g. "agx:512,nx:256,pi5:128"')
     p.add_argument("--eb-session-n", type=int, default=200, help="eB: instances of a deployment session")
+    p.add_argument("--eb-section", default="e10",
+                   help="eB: configs section of the per-workload load and driver settings (t4: Table 4 on its own)")
     p.add_argument("--eb-phases", default="steady,session,burst,failure",
                    help="eB: phases to run, of steady (Fig 10/11), session (Table 4), burst (Fig 12), failure (Fig 13)")
     p.add_argument("--eb-burst-systems", default="hedices,ray,dask",

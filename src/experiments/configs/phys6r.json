@@ -17,6 +17,14 @@
     "W3": {"concurrency": 5},
     "W4": {"concurrency": 3}
   },
+  "_t4": "Table 4 (step table4, plan eB --eb-section t4) on its own setting, apart from Fig 10-12: per system and workload a steady-state run (all traffic per instance) then a deployment session (Dask's application data at its stage boundaries). Per workload: concurrency, the closed-loop load; env: driver settings of these runs only.",
+  "t4": {
+    "W1": {"concurrency": 8},
+    "W2": {"concurrency": 4},
+    "W3": {"concurrency": 5},
+    "W4": {"concurrency": 3},
+    "env": {}
+  },
   "_e6": "Fig 6 (plan e6). cache_entries: function-cache capacity per device class, or for one worker (its own entry wins). segment_mix 1,2: W4 instances alternate one and two camera frames. warm_seq: the warm-up opens with that many instances run one at a time. cache_evict: replacement policy of a full function cache (Branch --cache-evict). env: scheduler settings of the run -- HEDICES_STATIC_LIGHT names the light stages of the static / nocache deployment plan, HEDICES_CHAIN_MARGIN_MS the margin within which full keeps a successor on its predecessor's worker, HEDICES_ALPHA0_BLIND the share of alpha0's deployment cost priced by the probes rather than the cache contents.",
   "e6": {
     "W1": {"concurrency": 3, "n": 200, "cache_evict": "random", "cache_entries": "agx:5,nx:4,pi5:1", "warm_seq": 20, "env": {"HEDICES_STATIC_LIGHT": "load_signal,preproc,decode_states", "HEDICES_CHAIN_MARGIN_MS": 2}},
@@ -29,7 +37,7 @@
     "W1": {"cpu_max_khz": {"nx": 1190400}, "env": {"HEDICES_STATIC_LIGHT": "load_signal,preproc,decode_states", "HEDICES_CHAIN_MARGIN_MS": 2, "HEDICES_ALPHA0_TIER_FREE": 1, "HEDICES_AMORT_ALL": 1, "HEDICES_ALPHA0_BLIND": 1, "HEDICES_CHAIN_DEDUP": 0.1}},
     "W2": {"load_sweep": [2, 3, 4, 5, 6], "env": {"HEDICES_STATIC_LIGHT": "read_frame,preprocess,track,track_update", "HEDICES_ALPHA0_TIER_FREE": 1, "HEDICES_AMORT_ALL": 1, "HEDICES_ALPHA0_BLIND": 1, "HEDICES_CHAIN_DEDUP": 0.1}},
     "W3": {"concurrency": 3, "load_sweep": [2, 3, 4, 5, 6], "cpu_max_khz": {"agx": 1267200}, "env": {"HEDICES_STATIC_LIGHT": "load_image", "HEDICES_ALPHA0_TIER_FREE": 1, "HEDICES_AMORT_ALL": 1, "HEDICES_ALPHA0_BLIND": 1, "HEDICES_CHAIN_DEDUP": 0.1, "HEDICES_STATIC_HEAVY_MS": 60}},
-    "W4": {"cache_entries": "agx:7,nx:5,pi5:3", "cpu_max_khz": {"pi5": 1500000}, "env": {"HEDICES_STATIC_LIGHT": "smooth_imu,imu_features,to_boxes", "HEDICES_ALPHA0_TIER_FREE": 1, "HEDICES_AMORT_ALL": 1, "HEDICES_ALPHA0_BLIND": 1, "HEDICES_ALPHA0_BLIND_AMORT": 1, "HEDICES_CHAIN_DEDUP": 0.1}}
+    "W4": {"cache_entries": "agx:7,nx:5,pi5:3", "cpu_max_khz": {"nx": 1344000, "pi5": 1500000}, "env": {"HEDICES_STATIC_LIGHT": "smooth_imu,imu_features,to_boxes", "HEDICES_ALPHA0_TIER_FREE": 1, "HEDICES_AMORT_ALL": 1, "HEDICES_ALPHA0_BLIND": 1, "HEDICES_ALPHA0_BLIND_AMORT": 1, "HEDICES_CHAIN_DEDUP": 0.1}}
   },
   "e9": {
     "W1": {"concurrency": 12, "topology": "topology_phys6r_f9b.json", "segment": 8, "norely_batch": true, "slot_policy": "demand", "batch_threads": 5},

@@ -28,8 +28,8 @@ est() {  # est ROUNDS TRIALS STEP... -> minutes
   for s in "$@"; do case $s in
     sync|fig8|summary) m=$((m + 1)) ;; fig6) m=$((m + 20 * r)) ;; fig7) m=$((m + 60)) ;; fig9) m=$((m + 55)) ;;
     fig12) m=$((m + 50)) ;; fig13) m=$((m + f13)) ;; fig10) m=$((m + 60 * r)) ;; table3|table4) m=$((m + 85)) ;;
-    hexp) m=$((m + 20 * r + 60 + 2 + 55)) ;; bexp) m=$((m + 105 * r)) ;;
-    all) m=$((m + 2 + 20 * r + 60 + 2 + 55 + 105 * r + f13)) ;;
+    hexp) m=$((m + 20 * r + 60 + 2 + 55)) ;; bexp) m=$((m + 90 * r)) ;;
+    all) m=$((m + 2 + 20 * r + 60 + 2 + 55 + 90 * r + 85 + f13)) ;;
     *) m=$((m + 5)) ;; esac; done
   echo $m
 }

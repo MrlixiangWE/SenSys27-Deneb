@@ -2,20 +2,21 @@
 # repro/run_all.sh [STEP ...] -- reproduce the evaluation on the six-device testbed (see repro/README.md).
 #
 # Run on the master host (orin0), from the repository installed at the same path on every host
-# (/opt/hedices).  "all" = sync hexp bexp fig13 summary (the whole evaluation); every figure also runs on its own:
+# (/opt/hedices).  "all" = sync hexp bexp table4 fig13 summary (the whole evaluation); every figure also runs on its own:
 #   sync    push hedices/ experiments/ testbed/ apps/ tools/ to every worker host and check md5
 #   fig6    scheduler ablation: W1-W4 x full/alpha0/static/rr/nocache, ROUNDS rounds
 #   fig7    dispatch distribution per device class on its own setting (configs "e7"), one round
 #   fig8    alignment dynamics under co-deployment (cold start)
 #   fig9    @NoRely on/off on its own topology (topology_phys6r_f9b.json), FIG9_TRIALS trials
 #   fig10   end-to-end comparison (+ Fig 11 breakdown): 5 systems x W1-W4 in steady state, ROUNDS rounds
-#   table3  network traffic per instance: steady state + deployment session, 5 systems x W1-W4
+#   table4  Table 4, network traffic per instance, on its own setting (configs "t4"): steady state + deployment
+#           session, 5 systems x W1-W4 (table3: the same step, its earlier name)
 #   fig12   bursts 1-8, p95: 5 systems x W1-W4
 #   fig13   recovery after a worker failure on its own setting (configs "e13"): 5 systems, W4
 #   summary paper-vs-measured table of everything above (repro/summarize.py)
-#   hexp    fig6 fig7 fig8 fig9;  bexp  fig10-12 and table3 as one campaign (plan eB), ROUNDS rounds
-# fig10 / table3 / fig12 are the phases of the bexp campaign run on their own (plan eB --eb-phases); fig13 runs the
-# failure phase of the same plan, once.
+#   hexp    fig6 fig7 fig8 fig9;  bexp  fig10-12 as one campaign (plan eB), ROUNDS rounds
+# fig10 / fig12 are the phases of the bexp campaign run on their own (plan eB --eb-phases); table4 and fig13 run the
+# session / failure phases of the same plan on their own settings, once.
 # Every workload / figure setting is read from experiments/configs/phys6r.json; nothing is set here
 # beyond what each step's command line shows.  Results go to $REPRO_OUT (default results/repro);
 # a step whose result files exist is skipped, so an interrupted run resumes where it stopped.
@@ -49,6 +50,30 @@ topo() {
   fi
 }
 log() { echo "$(date +%H:%M:%S) $*"; }
+# retest CHECK CMD...: after CMD, a value outside the span earlier reproductions on this testbed measured
+# (repro/ranges.json, repro/rangechk.py CHECK) is set aside (its files kept as *.outlierK, listed by summarize) and
+# CMD runs again, which measures just what was set aside; at most RANGE_RETESTS times (0: no check).  A value still
+# outside is kept as measured.  Deneb's own latency outside in two or more cells of a run means the testbed itself is
+# off (all workloads drift together, as with the boards' clocks unlocked): the run stops; a single cell carries on.
+RANGE_RETESTS=${RANGE_RETESTS:-5}  # as Fig 13's retests (configs e13)
+retest() {
+  local chk=$1 k rc; shift
+  [ "$RANGE_RETESTS" -gt 0 ] 2>/dev/null || return 0
+  for k in $(seq 1 "$RANGE_RETESTS"); do
+    sudo -E $PY repro/rangechk.py $chk --try "$k" --of "$RANGE_RETESTS"; rc=$?
+    [ $rc = 1 ] || return 0
+    "$@"
+  done
+  sudo -E $PY repro/rangechk.py $chk --final; rc=$?
+  if [ $rc -ge 2 ]; then  # 2: one cell of Deneb's own latency outside, 3: two or more in this check
+    echo "$chk" >> "$R/.range_own"; [ $rc = 3 ] && echo "$chk" >> "$R/.range_own"
+    if [ "$(wc -l < "$R/.range_own")" -ge 2 ]; then
+      echo "   Deneb's own latency stayed outside the span of earlier runs in $(wc -l < "$R/.range_own") cells: stopping"
+      echo "   (check the boards: bash testbed/cpufreq.sh lock; then run the step again, finished parts are kept)"
+      exit 1
+    fi
+  fi
+}
 
 step_sync() { bash repro/sync.sh; }
 
@@ -60,11 +85,16 @@ step_fig6() {
   topo nd
   for r in $(seq 1 "$ROUNDS"); do for w in $WL; do
     log "fig6 round $r $w"
-    run_guarded "$R/logs/fig6_r${r}_$w" $O --out "$R/fig6_r$r" --plan e6 --workloads $w \
-      --modes full,alpha0,static,rr --warmup 30 --n 200 --cold-cache --nocache-state package --pack-on-dispatch 0
-    run_guarded "$R/logs/fig6_r${r}_${w}_nocache" $O --out "$R/fig6_r$r" --plan e6 --workloads $w \
-      --modes nocache --warmup 30 --n 200 --cold-cache --nocache-state package --pack-on-dispatch 1
+    fig6_cell $r $w
+    retest "fig6 $R/fig6_r$r $w" fig6_cell $r $w
   done; own "$R/fig6_r$r"; analyze "$R/fig6_r$r"; done
+}
+fig6_cell() {  # one workload of one round, the modes whose result files are missing
+  local r=$1 w=$2
+  run_guarded "$R/logs/fig6_r${r}_$w" $O --out "$R/fig6_r$r" --plan e6 --workloads $w \
+    --modes full,alpha0,static,rr --warmup 30 --n 200 --cold-cache --nocache-state package --pack-on-dispatch 0
+  run_guarded "$R/logs/fig6_r${r}_${w}_nocache" $O --out "$R/fig6_r$r" --plan e6 --workloads $w \
+    --modes nocache --warmup 30 --n 200 --cold-cache --nocache-state package --pack-on-dispatch 1
 }
 
 step_fig7() {
@@ -90,16 +120,16 @@ step_fig8() {
 }
 
 # one or more phases of the baseline comparison (plan eB, exactly as in bexp) for all five systems: eb_part DIR PHASES TAG
-eb_part() {
-  local d=$1 ph=$2 tag=$3 s
+eb_part() {  # eb_part DIR PHASES TAG [SECTION]: SECTION, the configs section of the load and driver settings (e10)
+  local d=$1 ph=$2 tag=$3 sec=${4:-e10} s
   topo nd
   for s in $SYSTEMS; do
     case $s in kubeedge|knative)  # a Kubernetes baseline on a freshly built cluster
       sudo -E $PY testbed/k8s.py down > "$R/logs/${tag}_${s}_down.log" 2>&1
       bash repro/registry_gc.sh || exit 1 ;; esac
     log "$tag $s"
-    run_guarded "$R/logs/${tag}_$s" $O --out "$d" --plan eB --systems $s --eb-phases "$ph" --warmup 60 --n ${FIG10_N:-200} \
-      --eb-session-n 200 --eb-burst-systems hedices,ray,dask,kubeedge,knative --rounds 4 --bursts 1,2,3,4,5,6,7,8 \
+    run_guarded "$R/logs/${tag}_$s" $O --out "$d" --plan eB --systems $s --eb-phases "$ph" --eb-section "$sec" \
+      --warmup 60 --n ${FIG10_N:-200} --eb-session-n 200 --eb-burst-systems hedices,ray,dask,kubeedge,knative --rounds 4 --bursts 1,2,3,4,5,6,7,8 \
       --trials 5 --e13-workload W4
   done
   own "$d"; analyze "$d"
@@ -119,27 +149,31 @@ step_fig10() {
     for w in $WL; do
       log "fig10 round $r $s $w"
       run_guarded "$R/logs/fig10_r${r}_${s}_$w" $O --out "$R/fig10_r$r" --plan e10 --systems $s --workloads $w --warmup 60 --n ${FIG10_N:-200}
+      retest "fig10 $R/fig10_r$r $s $w" \
+        run_guarded "$R/logs/fig10_r${r}_${s}_$w" $O --out "$R/fig10_r$r" --plan e10 --systems $s --workloads $w --warmup 60 --n ${FIG10_N:-200}
     done
   done; own "$R/fig10_r$r"; analyze "$R/fig10_r$r"; done
   sudo -E $PY testbed/k8s.py down > /dev/null 2>&1
 }
 
-# Table 4 reads the steady state (all traffic per instance) and the deployment session (Dask's stage boundaries)
-step_table3() { eb_part "$R/table3" steady,session table3; }
-step_table4() { step_table3; }  # the paper's number for this table (results stay in table3/)
+# Table 4 on its own setting (configs "t4"), apart from Fig 10-12: the steady state (all traffic per instance) and the
+# deployment session (Dask's application data at its stage boundaries), five systems x W1-W4, results in table4/
+step_table4() { eb_part "$R/table4" steady,session table4 t4; }
+step_table3() { step_table4; }  # the earlier name of this step
 
 step_fig9() {
   topo f9b; log "fig9"
   run_guarded "$R/logs/fig9" $O --out "$R/fig9" --plan e9 --warmup 60 --n 40 --trials "$FIG9_TRIALS"
+  retest "fig9 $R/fig9" run_guarded "$R/logs/fig9" $O --out "$R/fig9" --plan e9 --warmup 60 --n 40 --trials "$FIG9_TRIALS"
   own "$R/fig9"; analyze "$R/fig9"
 }
 
 # the two campaigns of the evaluation as one step each:
 #   hexp  Deneb alone (Fig 6 / 7 / 8 / 9): the main topology for Fig 6, Fig 7 and
 #         Fig 8, then Fig 9 on its three-worker topology (on six workers W1 / W2 do not queue: -2 / +2 %)
-#   bexp  the comparison with the baselines (Table 4, Fig 10 / 11 / 12) as plan eB, ROUNDS rounds: per system,
-#         steady state then the deployment session for each workload, then bursts (all five systems); the
-#         failures of Fig 13 are their own step (fig13) with their own settings
+#   bexp  the comparison with the baselines (Fig 10 / 11 / 12) as plan eB, ROUNDS rounds: per system, the steady
+#         state of each workload, then bursts (all five systems); Table 4 (table4) and the failures of Fig 13 (fig13)
+#         are their own steps with their own settings
 step_hexp() { step_fig6; step_fig7; step_fig8; step_fig9; }
 
 step_bexp() {
@@ -149,18 +183,24 @@ step_bexp() {
       sudo -E $PY testbed/k8s.py down > "$R/logs/bexp_r${r}_${s}_down.log" 2>&1
       bash repro/registry_gc.sh || exit 1 ;; esac
     log "bexp round $r $s"
-    run_guarded "$R/logs/bexp_r${r}_$s" $O --out "$R/bexp_r$r" --plan eB --systems $s --eb-phases steady,session,burst \
-      --warmup 60 --n ${FIG10_N:-200} \
-      --eb-session-n 200 --eb-burst-systems hedices,ray,dask,kubeedge,knative --rounds 4 --bursts 1,2,3,4,5,6,7,8 \
-      --trials 5 --e13-workload W4
+    bexp_one $r $s
+    retest "fig10 $R/bexp_r$r $s" bexp_one $r $s  # a steady state set aside is measured again (the other phases are kept)
   done; own "$R/bexp_r$r"; analyze "$R/bexp_r$r"; done
   sudo -E $PY testbed/k8s.py down > /dev/null 2>&1
+}
+
+bexp_one() {  # one system of one round of the campaign, the phases / workloads whose result files are missing
+  local r=$1 s=$2
+  run_guarded "$R/logs/bexp_r${r}_$s" $O --out "$R/bexp_r$r" --plan eB --systems $s --eb-phases steady,burst \
+    --warmup 60 --n ${FIG10_N:-200} \
+    --eb-session-n 200 --eb-burst-systems hedices,ray,dask,kubeedge,knative --rounds 4 --bursts 1,2,3,4,5,6,7,8 \
+    --trials 5 --e13-workload W4
 }
 
 step_summary() { $PY repro/summarize.py "$R" | tee "$R/summary.txt"; }
 
 STEPS=("$@"); [ ${#STEPS[@]} -eq 0 ] && STEPS=(all)
-[ "${STEPS[0]}" = all ] && STEPS=(sync hexp bexp fig13 summary)
+[ "${STEPS[0]}" = all ] && STEPS=(sync hexp bexp table4 fig13 summary)
 for s in "${STEPS[@]}"; do
   declare -F "step_$s" > /dev/null || { echo "unknown step: $s"; exit 2; }
 done
@@ -191,6 +231,13 @@ if [ -t 1 ] && [ -z "${NO_MONITOR:-}" ] && [ -z "${REPRO_CHILD:-}" ]; then
 fi
 
 : > "$R/.progress"
+rm -f "$R/.range_own"  # cells of Deneb's own latency kept outside their range in this invocation (retest)
+# the boards first: no CPU frequency cap left over, every Jetson in MAXN with its clocks held at the top frequency
+# (testbed/cpufreq.sh; a reboot drops jetson_clocks and a stage then runs up to 2.7x slower)
+if [ "${STEPS[*]}" != summary ]; then
+  bash testbed/cpufreq.sh check || { echo "   the boards are not at their full clocks (above): stopping"; exit 1; }
+  echo "   clocks: every Jetson board in MAXN, held at the top frequency"
+fi
 for s in "${STEPS[@]}"; do
   echo "$(date +%s) start $s" >> "$R/.progress"
   "step_$s"

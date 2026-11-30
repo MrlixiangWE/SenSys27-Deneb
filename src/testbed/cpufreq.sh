@@ -1,11 +1,15 @@
 #!/bin/bash
-# testbed/cpufreq.sh set <class> <kHz> | restore <class> | check
+# testbed/cpufreq.sh set <class> <kHz> | restore <class> | check | lock
 # Cap (or restore) the CPU frequency of one device class's hosts: a per-figure compute setting (configs
 # "cpu_max_khz", applied by experiments/orchestrate.py around a workload's runs). agx: the AGX host; pi5: the Raspberry Pi; nx: the three NX
 # boards that host nothing else (the master's own board, nx-3's host, is left alone). Writes scaling_max_freq on
 # every CPU of the host; restore puts back cpuinfo_max_freq.
 # Safeguard: every cap is recorded in $MARK and removed on restore; "check" (run by orchestrate at start-up) restores
 # every class that is marked or whose hosts run below their top frequency, so no later experiment inherits a cap.
+# lock: the five Jetson boards run in MAXN with their clocks held at the top frequency (jetson_clocks); a reboot
+# drops jetson_clocks and leaves the CPUs scaling down from it (a stage then runs up to 2.7x slower).  "lock" checks
+# every board and applies jetson_clocks where it is missing; "check" does the same after restoring caps.  Exits 1
+# when a board is not in MAXN (changing the power mode needs a reboot).
 set -u
 op=$1; cls=${2:-}; khz=${3:-}
 MARK=${HEDICES_CPUFREQ_MARK:-/opt/hedices/results/.cpufreq_capped}
@@ -32,8 +36,27 @@ RESTORE='for d in /sys/devices/system/cpu/cpu[0-9]*/cpufreq; do cat $d/cpuinfo_m
 CAPPED='for d in /sys/devices/system/cpu/cpu[0-9]*/cpufreq; do [ "$(cat $d/scaling_max_freq)" -lt "$(cat $d/cpuinfo_max_freq)" ] && echo capped && break; done'
 restore() {
   for h in $(hosts_of "$1"); do rsh "$h" "$RESTORE"; echo "cpufreq restore $1 $h: $(rsh "$h" 'cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_max_freq')"; done
-  [ -f "$MARK" ] && { grep -vx "$1" "$MARK" > "$MARK.tmp" || true; mv "$MARK.tmp" "$MARK"; [ -s "$MARK" ] || rm -f "$MARK"; }
+  [ -f "$MARK" ] && { grep -vx "$1" "$MARK" > "$MARK.tmp" || true; mv -f "$MARK.tmp" "$MARK"; [ -s "$MARK" ] || rm -f "$MARK"; }
   return 0
+}
+# the Jetson boards: the master's own (orin0, nx-3's host) and the four worker boards; the Pi has no jetson_clocks
+JETSONS="local lixiang@192.168.3.5 orin@192.168.3.6 orin@192.168.3.7 orin@192.168.3.9"
+# "maxn" missing: another power mode; "unlocked": a CPU may run below the top of its (possibly capped) range
+LOCKED='nvpmodel -q 2>/dev/null | grep -q MAXN || echo maxn; for d in /sys/devices/system/cpu/cpu[0-9]*/cpufreq; do [ "$(cat $d/scaling_min_freq)" -lt "$(cat $d/scaling_max_freq)" ] && echo unlocked && break; done'
+jrun() { if [ "$1" = local ]; then bash -c "$2"; else rsh "$1" "$2"; fi; }
+lock() {
+  local h s bad=0
+  for h in $JETSONS; do
+    s=$(jrun "$h" "$LOCKED" 2>/dev/null)
+    case $s in *maxn*) echo "clocks: ${h#*@} is not in the MAXN power mode"; bad=1; continue ;; esac
+    if [ -n "$s" ]; then
+      jrun "$h" "sudo -n jetson_clocks" > /dev/null 2>&1
+      s=$(jrun "$h" "$LOCKED" 2>/dev/null)
+      if [ -n "$s" ]; then echo "clocks: ${h#*@} could not be held at the top frequency"; bad=1
+      else echo "clocks: ${h#*@} was scaling down, held at the top frequency again (jetson_clocks)"; fi
+    fi
+  done
+  return $bad
 }
 case $op in
   set)
@@ -46,6 +69,7 @@ case $op in
       for h in $(hosts_of "$c"); do [ -n "$(rsh "$h" "$CAPPED" 2>/dev/null)" ] && need=1; done
       [ $need = 1 ] && { echo "cpufreq check: $c was left capped, restoring"; restore "$c"; }
     done
-    true ;;
-  *) echo "usage: cpufreq.sh set <agx|nx|pi5> <kHz> | restore <agx|nx|pi5> | check"; exit 2 ;;
+    lock ;;
+  lock) lock ;;
+  *) echo "usage: cpufreq.sh set <agx|nx|pi5> <kHz> | restore <agx|nx|pi5> | check | lock"; exit 2 ;;
 esac

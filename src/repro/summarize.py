@@ -123,6 +123,22 @@ def fig6():
         rows.append((w, cells))
     wide = max(16, max(len(c) for _, cs in rows for c in cs) + 2)
     table(["full (ms)"] + [MODE_NAME[m] for m in MODES], rows, first=4, width=wide)
+    again = []
+    for d in rounds:
+        for f in sorted(glob.glob(os.path.join(d, "e6", "hedices_*_W?.json.outlier*"))):
+            m, w = os.path.basename(f).split(".")[0].split("_")[1:3]
+            v, full = mean_ms(f), mean_ms(os.path.join(d, "e6", f"hedices_full_{w}.json"))
+            if v is not None:
+                rnd = os.path.basename(d).replace("fig6_", "")
+                again.append(f"{rnd} {w} full {v:.1f} ms" if m == "full" else
+                             f"{rnd} {w} {MODE_NAME.get(m, m)} {100 * (v - full) / full:+.1f}" if full else None)
+    measured_again([a for a in again if a])
+
+
+def measured_again(items):
+    """The values repro/run_all.sh set aside and measured again (outside the span of earlier runs, repro/ranges.json)."""
+    if items:
+        print("   measured again (outside the span of earlier runs on this testbed): " + "; ".join(items))
 
 
 def fig10():
@@ -143,6 +159,19 @@ def fig10():
         rows.append((w, [f"1.00× ({h:.1f} ms)" if h else "-"]
                      + [cell(med[(s, w)] / h if med[(s, w)] and h else None, ref[i], nd=2, unit="×") for s, ref in PAPER["fig10"].items()]))
     table(["Deneb"] + [SYS_NAME[s] for s in PAPER["fig10"]], rows, first=4, width=16)
+    again = []
+    for d in rounds:
+        for f in sorted(glob.glob(os.path.join(d, "e10", "*_W?.json.outlier*"))):
+            s, w = os.path.basename(f).split(".")[0].split("_")
+            v, h = mean_ms(f), mean_ms(os.path.join(d, "e10", f"hedices_{w}.json"))
+            if v is None or s not in SYS_NAME:
+                continue
+            rnd = os.path.basename(d)
+            if s == "hedices":
+                again.append(f"{rnd} {w} Deneb {v:.1f} ms")
+            elif h:
+                again.append(f"{rnd} {w} {SYS_NAME[s]} {v / h:.2f}×")
+    measured_again(again)
 
 
 def fig11():
@@ -291,6 +320,20 @@ def fig9():
     table(["@NoRely off", "@NoRely on", "reduction"], rows, first=4, width=19)
     if ngroups:
         print(f"   mean over {ngroups} group{'s' if ngroups != 1 else ''} measured both ways")
+    again = []
+    for i, w in enumerate(WL):  # a workload's groups set aside together, per retest (suffix .outlierK)
+        sets = {}
+        for f in glob.glob(os.path.join(d, f"hedices_norelyoff_{w}_r*.json.outlier*")):
+            if ".net.json" in f:
+                continue
+            g = f.replace("norelyoff", "norelyon")
+            a, b = mean_ms(f), mean_ms(g)
+            if a is not None and b is not None:
+                sets.setdefault(f.rsplit(".outlier", 1)[1], []).append((a, b))
+        for k in sorted(sets):
+            a, b = statistics.fmean(x for x, _ in sets[k]), statistics.fmean(y for _, y in sets[k])
+            again.append(f"{w} {a:.1f} / {b:.1f} ms, {100 * (a - b) / a:.1f} %")
+    measured_again(again)
 
 
 def fig12():
@@ -418,12 +461,11 @@ def dask_stage_io(rnd, w):
 
 def table3():
     # Table 4: all network traffic per instance in steady state (framework messages and the application data
-    # that crosses nodes; e10 phase of every bexp round, median), and the ratio to Deneb
-    # the bexp rounds, else the table3 step on its own (the same two phases), else the fig10 rounds (no session)
-    rounds = sorted(glob.glob(os.path.join(R, "bexp_r*"))) or \
-        [d for d in [os.path.join(R, "table3")] if os.path.isdir(os.path.join(d, "e10"))]
+    # that crosses nodes), and the ratio to Deneb.  From Table 4's own step (table4/, configs "t4"); runs from
+    # before it had its own step: the table3 step, else the bexp rounds that held a deployment session (median)
+    own = [d for d in (os.path.join(R, "table4"), os.path.join(R, "table3")) if os.path.isdir(os.path.join(d, "e10"))]
+    rounds = own[:1] or [d for d in sorted(glob.glob(os.path.join(R, "bexp_r*"))) if os.path.isdir(os.path.join(d, "t3s"))]
     reps = [r for r in (load(os.path.join(d, "report", "summary.json")) for d in rounds) if r]
-    reps = reps or [r for r in [first_report("fig10_r1")] if r]
     wire = {}
     for rep in reps:
         for s, ws in ((rep.get("table3") or {}).get("measured") or {}).items():
@@ -457,7 +499,7 @@ def table3():
                               PAPER["table3"][s][i] / PAPER["table3"]["hedices"][i], nd=1, unit="×") for s in systems[1:]])
              for i, w in enumerate(WL)]
     table([SYS_NAME[s] for s in systems[1:]], ratio, first=15, width=14)
-    rep = first_report("bexp_r1", "table3")
+    rep = first_report("table4", "table3", "bexp_r1")
     d = (rep or {}).get("table3_session")
     print("\n   framework traffic only, over a deployment session, KB (paper in brackets)")
     if not isinstance(d, dict):
