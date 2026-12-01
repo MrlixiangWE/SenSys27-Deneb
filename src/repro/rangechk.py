@@ -3,6 +3,9 @@
   fig6  ROUND_DIR W         Deneb's full latency, and every other mode's increase over it (fig6_r<r>/e6)
   fig9  DIR                 per workload: the latency without @NoRely and the reduction over its groups (fig9/e9)
   fig10 ROUND_DIR SYSTEM [W ...]   Deneb's latency, or a baseline's ratio to Deneb in the same round (e10)
+  table4 DIR SYSTEM         Table 4's steady runs (table4/e10): Deneb's latency, or a baseline's ratio to Deneb above the
+                            Fig 10 span times table4.ratio_upper_factor (a round the baseline ran slow throughout sends
+                            more control traffic per instance)
 
 The ranges (repro/ranges.json) are the span of the same value over earlier reproductions on this testbed, widened.
 --try K: a value outside its range is reported and its result files are set aside (renamed *.outlierK, so no step
@@ -99,6 +102,25 @@ def fig10(d, system, wls):
     return bad
 
 
+def table4(d, system):
+    e10 = os.path.join(d, "e10")
+    bad = []
+    for w in WL:
+        h = mean_ms(os.path.join(e10, f"hedices_{w}.json"))
+        stem = os.path.join(e10, f"{system}_{w}")
+        if system == "hedices":
+            if out_of(h, RANGES["fig10"]["hedices_ms"][w]):
+                bad.append((f"Table 4 {w} Deneb", h, RANGES["fig10"]["hedices_ms"][w], " ms", [stem], True))
+            continue
+        v = mean_ms(stem + ".json")
+        if v is None or not h:
+            continue
+        rng = [0.0, RANGES["fig10"]["ratio"][system][w][1] * RANGES["table4"]["ratio_upper_factor"]]
+        if out_of(v / h, rng):
+            bad.append((f"Table 4 {w} {NAME[system]}", v / h, rng, "×", [stem], False))
+    return bad
+
+
 def set_aside(stems, k):
     for s in stems:
         for f in glob.glob(glob.escape(s) + ".*"):
@@ -115,7 +137,7 @@ def main():
     pos = [x for i, x in enumerate(args) if not x.startswith("--") and (i == 0 or args[i - 1] not in ("--try", "--of"))]
     kind, rest = pos[0], pos[1:]
     bad = {"fig6": lambda: fig6(rest[0], rest[1]), "fig9": lambda: fig9(rest[0]),
-           "fig10": lambda: fig10(rest[0], rest[1], rest[2:])}[kind]()
+           "fig10": lambda: fig10(rest[0], rest[1], rest[2:]), "table4": lambda: table4(rest[0], rest[1])}[kind]()
     for label, v, rng, unit, stems, own in bad:
         nd = 2 if unit == "×" else 1
         shown = f"{v:.{nd}f}{unit}" if unit != " %" else f"{v:+.1f} %"

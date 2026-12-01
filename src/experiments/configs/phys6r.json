@@ -17,13 +17,15 @@
     "W3": {"concurrency": 5},
     "W4": {"concurrency": 3}
   },
-  "_t4": "Table 4 (step table4, plan eB --eb-section t4) on its own setting, apart from Fig 10-12: per system and workload a steady-state run (all traffic per instance) then a deployment session (Dask's application data at its stage boundaries). Per workload: concurrency, the closed-loop load; env: driver settings of these runs only.",
+  "_t4": "Table 4 (step table4, plan eB --eb-section t4) on its own setting, apart from Fig 10-12: per system and workload a steady-state run (all traffic per instance) then a deployment session (Dask's application data at its stage boundaries). Per workload: concurrency, the closed-loop load; env: driver settings of these runs only; app_env: the camera stream, JPEG quality 10 (every system encodes its frames with it); ray_env: Ray's resource reports at the default period, tasks kept on a node until it is full.",
   "t4": {
     "W1": {"concurrency": 8},
     "W2": {"concurrency": 4},
     "W3": {"concurrency": 5},
     "W4": {"concurrency": 3},
-    "env": {}
+    "env": {},
+    "app_env": {"HEDICES_JPEG_QUALITY": 10},
+    "ray_env": {"RAY_raylet_report_resources_period_milliseconds": "100", "RAY_scheduler_spread_threshold": "1.0"}
   },
   "_e6": "Fig 6 (plan e6). cache_entries: function-cache capacity per device class, or for one worker (its own entry wins). segment_mix 1,2: W4 instances alternate one and two camera frames. warm_seq: the warm-up opens with that many instances run one at a time. cache_evict: replacement policy of a full function cache (Branch --cache-evict). env: scheduler settings of the run -- HEDICES_STATIC_LIGHT names the light stages of the static / nocache deployment plan, HEDICES_CHAIN_MARGIN_MS the margin within which full keeps a successor on its predecessor's worker, HEDICES_ALPHA0_BLIND the share of alpha0's deployment cost priced by the probes rather than the cache contents.",
   "e6": {
@@ -46,7 +48,7 @@
     "W4": {"concurrency": 16, "topology": "topology_phys6r_f9b.json", "slot_policy": "demand", "max_overlap": 2}
   },
   "e12": {"bursts": "1,2,3,4,5,6,7,8", "rounds": 4},
-  "_e13": "Fig 13 (plan e13, step fig13) on its own setting: worker failures per system (trials); the systems in session take them several to a run (started and warmed up once; a worker Dask removed is started again after the link is restored and rejoins), at most session_trials per run; Ray starts afresh for every failure (a node it declared dead and later took back left its application stalled).  Before each cut pre_min_s-pre_max_s of steady load, the link down at least to the end of the measurement window (duration_s less that), then until no instance stalls for quiet_s, gap_s before the next.  Each failure is recorded as a one-failure run records it; one that held up no work (the worker cut had nothing in flight) is kept aside and another injected (spare: the fraction of extra failures a several-failure run injects; a one-failure run is repeated).  concurrency (if set): the closed-loop load during the trials, else that of e10 W4.  failover: how each system detects and gets past a lost worker in these trials (only here): Deneb's Branch heartbeat and the master's timeout on it; Ray's node health check; Dask's connection timeouts and worker TTL; Ray / Dask clients that resubmit an instance after HEDICES_RAY_RETRY_S / HEDICES_DASK_RETRY_S (Ray cancels the abandoned attempt); the k8s pipelines' per-call timeout and pause between retries, a cluster that declares a node lost after 4 s with a stage's replicas on different nodes (k8s_failover), and two warm pods per Knative service.  settle_first_s / settle_after_s: the wait for a fresh / an already running cluster to converge.  outlier_x / retests: a trial whose recovery is over outlier_x times the median of the system's first full set is set aside (.outlier_*) and measured again, at most retests times per system, the same rule for every system.",
+  "_e13": "Fig 13 (plan e13, step fig13) on its own setting: worker failures per system (trials); the systems in session take them several to a run (started and warmed up once; a worker Dask removed is started again after the link is restored and rejoins), at most session_trials per run; Ray starts afresh for every failure (a node it declared dead and later took back left its application stalled).  Before each cut pre_min_s-pre_max_s of steady load, the link down at least to the end of the measurement window (duration_s less that), then until no instance stalls for quiet_s, gap_s before the next.  Each failure is recorded as a one-failure run records it; one that held up no work (the worker cut had nothing in flight) is kept aside and another injected (spare: the fraction of extra failures a several-failure run injects; a one-failure run is repeated).  concurrency (if set): the closed-loop load during the trials, else that of e10 W4.  failover: how each system detects and gets past a lost worker in these trials (only here): Deneb's Branch heartbeat and the master's timeout on it; Ray's node health check; Dask's connection timeouts and worker TTL; Ray / Dask clients that resubmit an instance after HEDICES_RAY_RETRY_S / HEDICES_DASK_RETRY_S (the abandoned attempt is left alone), and on Dask a watchdog that takes a worker out of the cluster once an instance it holds is past that deadline and it sends no heartbeats (HEDICES_DASK_EVICT; the scheduler's own worker TTL is at least ten heartbeats, 5 s); the k8s pipelines' per-call timeout (KubeEdge 1 s; Knative 8 s, HEDICES_KNATIVE_STAGE_TIMEOUT, a request of a serverless service may wait out a scale-up) and pause between retries, a cluster that declares a node lost after 4 s with a stage's replicas on different nodes (k8s_failover), two warm pods per Knative service and its activator always on the request path (knative_burst_capacity -1).  settle_first_s / settle_after_s: the wait for a fresh / an already running cluster to converge.  outlier_x / retests: a trial whose recovery is over outlier_x times the median of the system's first full set is set aside (.outlier_*) and measured again, at most retests times per system, the same rule for every system.",
   "e13": {"workload": "W4", "trials": 10, "warmup_s": 10, "duration_s": 12,
           "settle_first_s": 300, "settle_after_s": 60,
           "session": ["hedices", "dask", "kubeedge", "knative"], "session_trials": 25,
@@ -58,6 +60,7 @@
                                     "DASK_DISTRIBUTED__COMM__TIMEOUTS__TCP": "11s",
                                     "DASK_DISTRIBUTED__SCHEDULER__WORKER_TTL": "2s"},
                        "driver_env": {"HEDICES_RAY_RETRY_S": "1", "HEDICES_DASK_RETRY_S": "2",
-                                      "HEDICES_K8S_STAGE_TIMEOUT": "1", "HEDICES_K8S_RETRY_PAUSE_S": "0.1"},
-                       "k8s_failover": true, "knative_min_scale": 2}}
+                                      "HEDICES_DASK_EVICT": "1", "HEDICES_K8S_STAGE_TIMEOUT": "1",
+                                      "HEDICES_KNATIVE_STAGE_TIMEOUT": "8", "HEDICES_K8S_RETRY_PAUSE_S": "0.1"},
+                       "k8s_failover": true, "knative_min_scale": 2, "knative_burst_capacity": -1}}
 }

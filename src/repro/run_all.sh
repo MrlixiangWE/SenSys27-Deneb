@@ -28,8 +28,11 @@ O="sudo -E $PY -m experiments.orchestrate"
 R=${REPRO_OUT:-results/repro}; mkdir -p "$R/logs"
 ROUNDS=${ROUNDS:-2}
 FIG9_TRIALS=${FIG9_TRIALS:-5}
+# Fig 12: rounds of each burst size (q instances of every workload per round); the P95 of a burst size is taken over
+# rounds x q samples
+FIG12_ROUNDS=${FIG12_ROUNDS:-4}
 WL="W1 W2 W3 W4"
-SYSTEMS="hedices ray dask kubeedge knative"
+SYSTEMS=${SYSTEMS:-"hedices ray dask kubeedge knative"}
 # long runs and cold starts trip the stalled-sample check (>= 2 samples above 5x the median) without a
 # stall; every final measurement was taken with it off
 export NO_STALLCHK=${NO_STALLCHK:-1}
@@ -119,6 +122,12 @@ step_fig8() {
   own "$R/fig8"; analyze "$R/fig8"
 }
 
+eb_sys() {  # eb_sys DIR PHASES TAG SECTION SYSTEM: plan eB for one system, the result files that are missing
+  run_guarded "$R/logs/${3}_$5" $O --out "$1" --plan eB --systems $5 --eb-phases "$2" --eb-section "$4" \
+    --warmup 60 --n ${FIG10_N:-200} --eb-session-n 200 --eb-burst-systems hedices,ray,dask,kubeedge,knative --rounds "$FIG12_ROUNDS" --bursts 1,2,3,4,5,6,7,8 \
+    --trials 5 --e13-workload W4
+}
+
 # one or more phases of the baseline comparison (plan eB, exactly as in bexp) for all five systems: eb_part DIR PHASES TAG
 eb_part() {  # eb_part DIR PHASES TAG [SECTION]: SECTION, the configs section of the load and driver settings (e10)
   local d=$1 ph=$2 tag=$3 sec=${4:-e10} s
@@ -128,9 +137,9 @@ eb_part() {  # eb_part DIR PHASES TAG [SECTION]: SECTION, the configs section of
       sudo -E $PY testbed/k8s.py down > "$R/logs/${tag}_${s}_down.log" 2>&1
       bash repro/registry_gc.sh || exit 1 ;; esac
     log "$tag $s"
-    run_guarded "$R/logs/${tag}_$s" $O --out "$d" --plan eB --systems $s --eb-phases "$ph" --eb-section "$sec" \
-      --warmup 60 --n ${FIG10_N:-200} --eb-session-n 200 --eb-burst-systems hedices,ray,dask,kubeedge,knative --rounds 4 --bursts 1,2,3,4,5,6,7,8 \
-      --trials 5 --e13-workload W4
+    eb_sys "$d" "$ph" "$tag" "$sec" "$s"
+    # Table 4: a steady run set aside by the range check (a baseline slow throughout the round) is measured again
+    [ "$tag" = table4 ] && retest "table4 $d $s" eb_sys "$d" "$ph" "$tag" "$sec" "$s"
   done
   own "$d"; analyze "$d"
   sudo -E $PY testbed/k8s.py down > /dev/null 2>&1
@@ -193,7 +202,7 @@ bexp_one() {  # one system of one round of the campaign, the phases / workloads 
   local r=$1 s=$2
   run_guarded "$R/logs/bexp_r${r}_$s" $O --out "$R/bexp_r$r" --plan eB --systems $s --eb-phases steady,burst \
     --warmup 60 --n ${FIG10_N:-200} \
-    --eb-session-n 200 --eb-burst-systems hedices,ray,dask,kubeedge,knative --rounds 4 --bursts 1,2,3,4,5,6,7,8 \
+    --eb-session-n 200 --eb-burst-systems hedices,ray,dask,kubeedge,knative --rounds "$FIG12_ROUNDS" --bursts 1,2,3,4,5,6,7,8 \
     --trials 5 --e13-workload W4
 }
 
@@ -237,6 +246,8 @@ rm -f "$R/.range_own"  # cells of Deneb's own latency kept outside their range i
 if [ "${STEPS[*]}" != summary ]; then
   bash testbed/cpufreq.sh check || { echo "   the boards are not at their full clocks (above): stopping"; exit 1; }
   echo "   clocks: every Jetson board in MAXN, held at the top frequency"
+  bash testbed/cpufreq.sh links || { echo "   a link is not at its rate (above): stopping"; exit 1; }
+  echo "   links: nx-0's board on its 100 Mb/s port"
 fi
 for s in "${STEPS[@]}"; do
   echo "$(date +%s) start $s" >> "$R/.progress"

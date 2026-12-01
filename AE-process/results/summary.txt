@@ -73,24 +73,24 @@ results: results/repro6
 == Table 4: network traffic per instance in steady state, KB, and its ratio to Deneb (paper in brackets)
    Dask: plus its application data counted at the stage boundaries (its fused tier tasks keep it off the wire)
                            Deneb           Ray          Dask      KubeEdge       Knative
-   W1 Recognition     6.9 (12.4)   29.8 (27.8)   19.4 (33.1)   15.3 (39.2)   11.0 (31.0)
-   W2 Tracking       54.6 (18.3)  148.4 (36.7)  120.3 (42.8)  120.3 (47.1)  118.2 (40.9)
-   W3 Detection      70.2 (24.1)  253.4 (42.3)  230.5 (49.0)  249.3 (52.8)  235.8 (47.6)
-   W4 Fusion         89.9 (19.1)  167.8 (35.8)  175.2 (41.7)  144.6 (45.9)  135.6 (38.8)
+   W1 Recognition     7.3 (12.4)   26.6 (27.8)   13.6 (33.1)   16.0 (39.2)   13.8 (31.0)
+   W2 Tracking       13.8 (18.3)   42.6 (36.7)   28.4 (42.8)   28.8 (47.1)   26.9 (40.9)
+   W3 Detection      27.0 (24.1)   61.1 (42.3)   48.2 (49.0)   47.8 (52.8)   45.7 (47.6)
+   W4 Fusion         27.3 (19.1)   60.0 (35.8)   52.0 (41.7)   44.3 (45.9)   45.3 (38.8)
 
    ratio to Deneb (paper in brackets)
                              Ray          Dask      KubeEdge       Knative
-   W1 Recognition    4.3× (2.2×)   2.8× (2.7×)   2.2× (3.2×)   1.6× (2.5×)
-   W2 Tracking       2.7× (2.0×)   2.2× (2.3×)   2.2× (2.6×)   2.2× (2.2×)
-   W3 Detection      3.6× (1.8×)   3.3× (2.0×)   3.6× (2.2×)   3.4× (2.0×)
-   W4 Fusion         1.9× (1.9×)   1.9× (2.2×)   1.6× (2.4×)   1.5× (2.0×)
+   W1 Recognition    3.7× (2.2×)   1.9× (2.7×)   2.2× (3.2×)   1.9× (2.5×)
+   W2 Tracking       3.1× (2.0×)   2.1× (2.3×)   2.1× (2.6×)   1.9× (2.2×)
+   W3 Detection      2.3× (1.8×)   1.8× (2.0×)   1.8× (2.2×)   1.7× (2.0×)
+   W4 Fusion         2.2× (1.9×)   1.9× (2.2×)   1.6× (2.4×)   1.7× (2.0×)
 
    framework traffic only, over a deployment session, KB (paper in brackets)
                            Deneb           Ray          Dask      KubeEdge       Knative
-   W1 Recognition     2.7 (12.4)   28.3 (27.8)    7.6 (33.1)   13.3 (39.2)  107.5 (31.0)
-   W2 Tracking        3.8 (18.3)   59.0 (36.7)    7.8 (42.8)   16.3 (47.1)  118.2 (40.9)
-   W3 Detection       2.5 (24.1)   70.8 (42.3)    6.7 (49.0)   12.6 (52.8)  125.5 (47.6)
-   W4 Fusion          4.2 (19.1)   61.1 (35.8)    7.8 (41.7)   17.3 (45.9)  148.2 (38.8)
+   W1 Recognition     2.7 (12.4)   27.1 (27.8)    7.5 (33.1)   14.0 (39.2)  108.8 (31.0)
+   W2 Tracking        3.7 (18.3)   48.7 (36.7)    7.9 (42.8)   17.4 (47.1)  122.9 (40.9)
+   W3 Detection       2.5 (24.1)   31.5 (42.3)    7.2 (49.0)   12.7 (52.8)  129.1 (47.6)
+   W4 Fusion          4.1 (19.1)   28.2 (35.8)    7.7 (41.7)   19.3 (45.9)  150.7 (38.8)
 
 == Fig 12: P95 latency at each burst size q, normalized by the largest P95 in the panel (the plotted points)
    (a) W1 Recognition   (1.00 = 277 ms)

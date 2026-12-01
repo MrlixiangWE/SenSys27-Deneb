@@ -73,14 +73,16 @@ def frame(idx, size):
     return np.asarray(Image.fromarray(f).resize(size, Image.BICUBIC))
 
 
-def jpeg(img, quality=90):
-    """Frames travel between stages JPEG-encoded, as a camera delivers them."""
+def jpeg(img, quality=None):
+    """Frames travel between stages JPEG-encoded, as a camera delivers them.  HEDICES_JPEG_QUALITY: the stream's
+    JPEG quality (default 90; Table 4 runs a camera stream of its own, configs "t4" "app_env")."""
     import io
 
     from PIL import Image
 
     buf = io.BytesIO()
-    Image.fromarray(img).save(buf, "JPEG", quality=quality)
+    q = quality or int(os.environ.get("HEDICES_JPEG_QUALITY") or 90)
+    Image.fromarray(img).save(buf, "JPEG", quality=q)
     return buf.getvalue()
 
 

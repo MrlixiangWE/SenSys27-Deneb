@@ -1,0 +1,664 @@
+{
+ "fig6": "not run",
+ "fig8": "not run",
+ "fig9": "not run",
+ "fig10": {
+  "mean_latency_ms": {
+   "hedices": [
+    23.446302043739706,
+    29.522668318240903,
+    127.25065161590466,
+    47.23418840265367
+   ],
+   "ray": [
+    48.14961811673129,
+    54.816093687550165,
+    199.06071436707862,
+    68.38166558474768
+   ],
+   "dask": [
+    49.94144284952199,
+    66.67958880017977,
+    246.18987048073905,
+    85.6487954876502
+   ],
+   "kubeedge": [
+    42.392160986200906,
+    51.82097715121927,
+    215.01953358441824,
+    74.03297834214754
+   ],
+   "knative": [
+    43.43061382911401,
+    59.732151641801465,
+    200.94870438275393,
+    73.98039965541102
+   ]
+  },
+  "normalized": {
+   "hedices": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "ray": [
+    2.0536124642132,
+    1.8567459111980553,
+    1.564319803783218,
+    1.4477154768029403
+   ],
+   "dask": [
+    2.1300349520514956,
+    2.2585895042211024,
+    1.9346845564598159,
+    1.81327971082146
+   ],
+   "kubeedge": [
+    1.8080531807155427,
+    1.7552944941362605,
+    1.6897322791983536,
+    1.5673600170927946
+   ],
+   "knative": [
+    1.852343868474143,
+    2.0232639881299384,
+    1.5791565845124362,
+    1.566246868153126
+   ]
+  },
+  "avg_reduction_pct": {
+   "ray": 41.11194044029671,
+   "dask": 50.48507267837099,
+   "kubeedge": 41.18471785901143,
+   "knative": 42.35435443512527
+  },
+  "not_run": [],
+  "paper_norm": {
+   "ray": [
+    1.41,
+    1.55
+   ],
+   "dask": [
+    1.58,
+    1.77
+   ],
+   "kubeedge": [
+    1.53,
+    1.71
+   ],
+   "knative": [
+    1.67,
+    1.88
+   ]
+  },
+  "paper_avg_reduction_pct": {
+   "ray": 31.9,
+   "dask": 39.9,
+   "kubeedge": 38.1,
+   "knative": 43.3
+  }
+ },
+ "fig11_hedices_breakdown_ms": {
+  "W1": {
+   "Pack": 1.517768362245988,
+   "Parse": 0.18146856949897483,
+   "Transfer": 0.2782850546362184,
+   "Control": 10.617588161286402,
+   "Execute": 7.249489459791221
+  },
+  "W2": {
+   "Pack": 1.939555598073639,
+   "Parse": 0.22277430165559053,
+   "Transfer": 0.23249150724759446,
+   "Control": 5.518508186452984,
+   "Execute": 19.977164046722464
+  },
+  "W3": {
+   "Pack": 1.4358468435239047,
+   "Parse": 0.22833440074464306,
+   "Transfer": 0.6375169313557418,
+   "Control": 3.9164571095446146,
+   "Execute": 119.2650817046524
+  },
+  "W4": {
+   "Pack": 1.6002983326325193,
+   "Parse": 0.3662410381366499,
+   "Transfer": 0.506939083240056,
+   "Control": 7.120978588685333,
+   "Execute": 39.78319475369062
+  }
+ },
+ "fig11_baseline_breakdown_ms": {
+  "ray": {
+   "W1": {
+    "Execute": 7.249489459791222,
+    "Overhead": 40.90012865694007
+   },
+   "W2": {
+    "Execute": 19.977164046722464,
+    "Overhead": 34.8389296408277
+   },
+   "W3": {
+    "Execute": 119.2650817046524,
+    "Overhead": 79.79563266242621
+   },
+   "W4": {
+    "Execute": 39.78319475369062,
+    "Overhead": 28.598470831057057
+   }
+  },
+  "dask": {
+   "W1": {
+    "Execute": 7.249489459791222,
+    "Overhead": 42.69195338973077
+   },
+   "W2": {
+    "Execute": 19.977164046722464,
+    "Overhead": 46.70242475345731
+   },
+   "W3": {
+    "Execute": 119.2650817046524,
+    "Overhead": 126.92478877608664
+   },
+   "W4": {
+    "Execute": 39.78319475369062,
+    "Overhead": 45.86560073395958
+   }
+  },
+  "kubeedge": {
+   "W1": {
+    "Execute": 7.249489459791222,
+    "Overhead": 35.142671526409686
+   },
+   "W2": {
+    "Execute": 19.977164046722464,
+    "Overhead": 31.843813104496803
+   },
+   "W3": {
+    "Execute": 119.2650817046524,
+    "Overhead": 95.75445187976584
+   },
+   "W4": {
+    "Execute": 39.78319475369062,
+    "Overhead": 34.24978358845692
+   }
+  },
+  "knative": {
+   "W1": {
+    "Execute": 7.249489459791222,
+    "Overhead": 36.18112436932279
+   },
+   "W2": {
+    "Execute": 19.977164046722464,
+    "Overhead": 39.754987595079
+   },
+   "W3": {
+    "Execute": 119.2650817046524,
+    "Overhead": 81.68362267810153
+   },
+   "W4": {
+    "Execute": 39.78319475369062,
+    "Overhead": 34.1972049017204
+   }
+  }
+ },
+ "fig11_note": "Per-component breakdown is instrumented in Deneb only; Ray/Dask internals are not instrumented, so only their end-to-end totals are reported.",
+ "table3": {
+  "measured": {
+   "hedices": {
+    "W1": {
+     "wire_kb_per_instance": 7.255611805105451,
+     "deploy_path_kb_per_instance": 1.182353515625
+    },
+    "W2": {
+     "wire_kb_per_instance": 13.823063420140572,
+     "deploy_path_kb_per_instance": 1.539609375
+    },
+    "W3": {
+     "wire_kb_per_instance": 27.00190289722785,
+     "deploy_path_kb_per_instance": 1.160947265625
+    },
+    "W4": {
+     "wire_kb_per_instance": 27.34692202453984,
+     "deploy_path_kb_per_instance": 1.6572265625
+    }
+   },
+   "ray": {
+    "W1": {
+     "wire_kb_per_instance": 26.610403590278803
+    },
+    "W2": {
+     "wire_kb_per_instance": 42.590728496726555
+    },
+    "W3": {
+     "wire_kb_per_instance": 61.05173269999313
+    },
+    "W4": {
+     "wire_kb_per_instance": 59.98313307201612
+    }
+   },
+   "dask": {
+    "W1": {
+     "wire_kb_per_instance": 5.654904558106766
+    },
+    "W2": {
+     "wire_kb_per_instance": 8.807987028996502
+    },
+    "W3": {
+     "wire_kb_per_instance": 9.934949356912993
+    },
+    "W4": {
+     "wire_kb_per_instance": 19.084011034594656
+    }
+   },
+   "kubeedge": {
+    "W1": {
+     "wire_kb_per_instance": 16.039552461329322
+    },
+    "W2": {
+     "wire_kb_per_instance": 28.827006159610473
+    },
+    "W3": {
+     "wire_kb_per_instance": 47.76193799390807
+    },
+    "W4": {
+     "wire_kb_per_instance": 44.27410412441268
+    }
+   },
+   "knative": {
+    "W1": {
+     "wire_kb_per_instance": 13.7695115687711
+    },
+    "W2": {
+     "wire_kb_per_instance": 26.926230311623474
+    },
+    "W3": {
+     "wire_kb_per_instance": 45.69816438715947
+    },
+    "W4": {
+     "wire_kb_per_instance": 45.27871914706057
+    }
+   }
+  },
+  "paper_kb": {
+   "hedices": [
+    12.4,
+    18.3,
+    24.1,
+    19.1
+   ],
+   "ray": [
+    27.8,
+    36.7,
+    42.3,
+    35.8
+   ],
+   "dask": [
+    33.1,
+    42.8,
+    49.0,
+    41.7
+   ],
+   "kubeedge": [
+    39.2,
+    47.1,
+    52.8,
+    45.9
+   ],
+   "knative": [
+    31.0,
+    40.9,
+    47.6,
+    38.8
+   ]
+  },
+  "note": "wire = all bytes sent by all nodes in the measurement window / instances (includes input/output data); deploy_path = Deneb function packages + references + stage metadata, excluding inputs."
+ },
+ "fig11_breakdown_ms": {
+  "hedices": {
+   "W1": {
+    "Pack": 1.517768362245988,
+    "Parse": 0.18146856949897483,
+    "Transfer": 0.2782850546362184,
+    "Control": 1.6522853358765133,
+    "Execute": 16.21479228520111
+   },
+   "W2": {
+    "Pack": 1.939555598073639,
+    "Parse": 0.22277430165559053,
+    "Transfer": 0.23249150724759446,
+    "Control": 2.2184492531232536,
+    "Execute": 23.277222980052194
+   },
+   "W3": {
+    "Pack": 1.4358468435239047,
+    "Parse": 0.22833440074464306,
+    "Transfer": 0.6375169313557418,
+    "Control": 1.8469070101855323,
+    "Execute": 121.33463180401148
+   },
+   "W4": {
+    "Pack": 1.6002983326325193,
+    "Parse": 0.3662410381366499,
+    "Transfer": 0.506939083240056,
+    "Control": 3.876937425811775,
+    "Execute": 43.02723591656418
+   }
+  },
+  "ray": {
+   "W1": {
+    "Pack": 1.517768362245988,
+    "Parse": 0.18146856949897483,
+    "Control": 1.6522853358765133,
+    "Transfer": 2.1799242621156396,
+    "Execute": 42.61817158699417
+   },
+   "W2": {
+    "Pack": 1.939555598073639,
+    "Parse": 0.22277430165559053,
+    "Control": 2.2184492531232536,
+    "Transfer": 3.48903247845184,
+    "Execute": 46.94628205624584
+   },
+   "W3": {
+    "Pack": 1.4358468435239047,
+    "Parse": 0.22833440074464306,
+    "Control": 1.8469070101855323,
+    "Transfer": 5.001357942783438,
+    "Execute": 190.5482681698411
+   },
+   "W4": {
+    "Pack": 1.6002983326325193,
+    "Parse": 0.3662410381366499,
+    "Control": 3.876937425811775,
+    "Transfer": 4.913818261259561,
+    "Execute": 57.62437052690717
+   }
+  },
+  "dask": {
+   "W1": {
+    "Pack": 1.517768362245988,
+    "Parse": 0.18146856949897483,
+    "Control": 1.6522853358765133,
+    "Transfer": 0.4632497814001063,
+    "Execute": 46.126670800500406
+   },
+   "W2": {
+    "Pack": 1.939555598073639,
+    "Parse": 0.22277430165559053,
+    "Control": 2.2184492531232536,
+    "Transfer": 0.7215502974153934,
+    "Execute": 61.5772593499119
+   },
+   "W3": {
+    "Pack": 1.4358468435239047,
+    "Parse": 0.22833440074464306,
+    "Control": 1.8469070101855323,
+    "Transfer": 0.8138710513183124,
+    "Execute": 241.86491117496666
+   },
+   "W4": {
+    "Pack": 1.6002983326325193,
+    "Parse": 0.3662410381366499,
+    "Control": 3.876937425811775,
+    "Transfer": 1.5633621839539942,
+    "Execute": 78.24195650711526
+   }
+  },
+  "kubeedge": {
+   "W1": {
+    "Pack": 1.517768362245988,
+    "Parse": 0.18146856949897483,
+    "Control": 1.6522853358765133,
+    "Transfer": 1.313960137632098,
+    "Execute": 37.72667858094733
+   },
+   "W2": {
+    "Pack": 1.939555598073639,
+    "Parse": 0.22277430165559053,
+    "Control": 2.2184492531232536,
+    "Transfer": 2.36150834459529,
+    "Execute": 45.07868965377149
+   },
+   "W3": {
+    "Pack": 1.4358468435239047,
+    "Parse": 0.22833440074464306,
+    "Control": 1.8469070101855323,
+    "Transfer": 3.912657960460949,
+    "Execute": 207.5957873695032
+   },
+   "W4": {
+    "Pack": 1.6002983326325193,
+    "Parse": 0.3662410381366499,
+    "Control": 3.876937425811775,
+    "Transfer": 3.626934609871887,
+    "Execute": 64.56256693569472
+   }
+  },
+  "knative": {
+   "W1": {
+    "Pack": 1.517768362245988,
+    "Parse": 0.18146856949897483,
+    "Control": 1.6522853358765133,
+    "Transfer": 1.1279983877137283,
+    "Execute": 38.9510931737788
+   },
+   "W2": {
+    "Pack": 1.939555598073639,
+    "Parse": 0.22277430165559053,
+    "Control": 2.2184492531232536,
+    "Transfer": 2.205796787128195,
+    "Execute": 53.14557570182079
+   },
+   "W3": {
+    "Pack": 1.4358468435239047,
+    "Parse": 0.22833440074464306,
+    "Control": 1.8469070101855323,
+    "Transfer": 3.743593626596104,
+    "Execute": 193.69402250170376
+   },
+   "W4": {
+    "Pack": 1.6002983326325193,
+    "Parse": 0.3662410381366499,
+    "Control": 3.876937425811775,
+    "Transfer": 3.7092326725272016,
+    "Execute": 64.42769018630287
+   }
+  }
+ },
+ "fig12": "not run",
+ "fig13": "not run",
+ "table3_session": {
+  "dask": {
+   "W1": {
+    "deploy_session_kb_per_instance": 7.460498046875,
+    "deploy_net_kb_per_instance": 6.799540912941624,
+    "payload_kb": 1813.8857421875,
+    "app_data_kb": 321.7861328125,
+    "background_kb": 132.19142678667518,
+    "instances": 200,
+    "session_s": 25.378884077072144
+   },
+   "W2": {
+    "deploy_session_kb_per_instance": 7.91810546875,
+    "deploy_net_kb_per_instance": 7.198782363626111,
+    "payload_kb": 1696.67578125,
+    "app_data_kb": 113.0546875,
+    "background_kb": 143.86462102477782,
+    "instances": 200,
+    "session_s": 27.978278636932373
+   },
+   "W3": {
+    "deploy_session_kb_per_instance": 7.2386181640625,
+    "deploy_net_kb_per_instance": 6.212803144470697,
+    "payload_kb": 2052.8017578125,
+    "app_data_kb": 605.078125,
+    "background_kb": 205.16300391836063,
+    "instances": 200,
+    "session_s": 46.82304310798645
+   },
+   "W4": {
+    "deploy_session_kb_per_instance": 7.6953466796875,
+    "deploy_net_kb_per_instance": 6.89766910949642,
+    "payload_kb": 3701.91796875,
+    "app_data_kb": 2162.8486328125,
+    "background_kb": 159.53551403821606,
+    "instances": 200,
+    "session_s": 30.612587451934814
+   }
+  },
+  "hedices": {
+   "W1": {
+    "deploy_session_kb_per_instance": 2.732412109375,
+    "deploy_net_kb_per_instance": 2.732412109375,
+    "payload_kb": 1595.1025390625,
+    "app_data_kb": 1048.6201171875,
+    "background_kb": 0.0,
+    "instances": 200,
+    "session_s": 35.25427579879761
+   },
+   "W2": {
+    "deploy_session_kb_per_instance": 3.664892578125,
+    "deploy_net_kb_per_instance": 3.664892578125,
+    "payload_kb": 2789.1650390625,
+    "app_data_kb": 2056.1865234375,
+    "background_kb": 0.0,
+    "instances": 200,
+    "session_s": 34.5993549823761
+   },
+   "W3": {
+    "deploy_session_kb_per_instance": 2.4911767578125,
+    "deploy_net_kb_per_instance": 2.4911767578125,
+    "payload_kb": 5075.638671875,
+    "app_data_kb": 4577.4033203125,
+    "background_kb": 0.0,
+    "instances": 200,
+    "session_s": 45.73050236701965
+   },
+   "W4": {
+    "deploy_session_kb_per_instance": 4.1098095703125,
+    "deploy_net_kb_per_instance": 4.1098095703125,
+    "payload_kb": 5297.1552734375,
+    "app_data_kb": 4475.193359375,
+    "background_kb": 0.0,
+    "instances": 200,
+    "session_s": 39.23499345779419
+   }
+  },
+  "knative": {
+   "W1": {
+    "deploy_session_kb_per_instance": 108.7548291015625,
+    "deploy_net_kb_per_instance": 94.44799135510961,
+    "payload_kb": 23351.267578125,
+    "app_data_kb": 1600.3017578125,
+    "background_kb": 2861.367549290578,
+    "instances": 200,
+    "session_s": 45.58417081832886
+   },
+   "W2": {
+    "deploy_session_kb_per_instance": 122.910146484375,
+    "deploy_net_kb_per_instance": 117.43612480983646,
+    "payload_kb": 28510.5302734375,
+    "app_data_kb": 3928.5009765625,
+    "background_kb": 1094.8043349077102,
+    "instances": 200,
+    "session_s": 35.81530523300171
+   },
+   "W3": {
+    "deploy_session_kb_per_instance": 129.1338916015625,
+    "deploy_net_kb_per_instance": 126.25013360017581,
+    "payload_kb": 33476.1962890625,
+    "app_data_kb": 7649.41796875,
+    "background_kb": 576.751600277336,
+    "instances": 200,
+    "session_s": 77.93725156784058
+   },
+   "W4": {
+    "deploy_session_kb_per_instance": 150.6509619140625,
+    "deploy_net_kb_per_instance": 135.3175158269355,
+    "payload_kb": 36694.4541015625,
+    "app_data_kb": 6564.26171875,
+    "background_kb": 3066.6892174253976,
+    "instances": 200,
+    "session_s": 55.396581411361694
+   }
+  },
+  "kubeedge": {
+   "W1": {
+    "deploy_session_kb_per_instance": 14.0057421875,
+    "deploy_net_kb_per_instance": 8.257084962540361,
+    "payload_kb": 4401.4501953125,
+    "app_data_kb": 1600.3017578125,
+    "background_kb": 1149.731444991928,
+    "instances": 200,
+    "session_s": 62.90415954589844
+   },
+   "W2": {
+    "deploy_session_kb_per_instance": 17.4393359375,
+    "deploy_net_kb_per_instance": 0.024952421307982604,
+    "payload_kb": 7416.3681640625,
+    "app_data_kb": 3928.5009765625,
+    "background_kb": 3482.8767032384035,
+    "instances": 200,
+    "session_s": 42.281651735305786
+   },
+   "W3": {
+    "deploy_session_kb_per_instance": 12.7210205078125,
+    "deploy_net_kb_per_instance": 11.509903070569807,
+    "payload_kb": 10193.6220703125,
+    "app_data_kb": 7649.41796875,
+    "background_kb": 242.22348744853863,
+    "instances": 200,
+    "session_s": 46.92614245414734
+   },
+   "W4": {
+    "deploy_session_kb_per_instance": 19.3420166015625,
+    "deploy_net_kb_per_instance": 14.760313636364577,
+    "payload_kb": 10432.6650390625,
+    "app_data_kb": 6564.26171875,
+    "background_kb": 916.3405930395849,
+    "instances": 200,
+    "session_s": 66.00599026679993
+   }
+  },
+  "ray": {
+   "W1": {
+    "deploy_session_kb_per_instance": 27.0507666015625,
+    "deploy_net_kb_per_instance": 25.442567879767576,
+    "payload_kb": 6859.486328125,
+    "app_data_kb": 1449.3330078125,
+    "background_kb": 321.63974435898484,
+    "instances": 200,
+    "session_s": 35.44460391998291
+   },
+   "W2": {
+    "deploy_session_kb_per_instance": 48.680087890625,
+    "deploy_net_kb_per_instance": 47.01296007664833,
+    "payload_kb": 13562.4541015625,
+    "app_data_kb": 3826.4365234375,
+    "background_kb": 333.4255627953332,
+    "instances": 200,
+    "session_s": 37.24298048019409
+   },
+   "W3": {
+    "deploy_session_kb_per_instance": 31.4868017578125,
+    "deploy_net_kb_per_instance": 29.340812228811863,
+    "payload_kb": 10565.3974609375,
+    "app_data_kb": 4268.037109375,
+    "background_kb": 429.19790580012676,
+    "instances": 200,
+    "session_s": 46.696444511413574
+   },
+   "W4": {
+    "deploy_session_kb_per_instance": 28.205634765625,
+    "deploy_net_kb_per_instance": 26.454408295658485,
+    "payload_kb": 10767.775390625,
+    "app_data_kb": 5126.6484375,
+    "background_kb": 350.24529399330237,
+    "instances": 200,
+    "session_s": 38.51518225669861
+   }
+  }
+ }
+}

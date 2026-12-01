@@ -190,7 +190,13 @@ def clean_ray_cluster() -> None:
     on_all_hosts(["clean-ray"], check=False)
 
 
+# application settings a run may give every process of every system (the stages run wherever the system puts them):
+# set in the orchestrator's environment, passed to each unit it spawns (configs "t4" "app_env")
+APP_ENV_KEYS = ("HEDICES_JPEG_QUALITY",)
+
+
 def spawn(n: dict, unit: str, argv: list[str], env: dict | None = None) -> None:
+    env = {**{k: os.environ[k] for k in APP_ENV_KEYS if os.environ.get(k)}, **(env or {})}
     if is_local(n):
         subprocess.run(unit_cmd(n, unit, argv, wait=False, env=env), check=True, capture_output=True)
     else:

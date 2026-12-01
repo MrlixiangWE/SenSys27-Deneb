@@ -251,12 +251,49 @@ class AppDask:
             setup_and_pools(mod, skip=lambda s: _calls(s, "client = Client"))
             self._ready.add(name)
         c = self.c
+        evict = os.environ.get("HEDICES_DASK_EVICT") == "1"
         def attempt(t, n, args, kw):
             # a resubmission needs new task keys (the workflow keys its tasks by the request id), else Dask
             # hands back the same pending futures
             # (the abandoned attempt is left alone: cancelling it empties the lost worker, which the scheduler
             # then takes for idle and sends the resubmission to, until it removes the worker)
-            return mod.workflow(c, *((f"{args[0]}-r{n}",) + tuple(args[1:]) if n else args), **kw).result(timeout=t)
+            rid = f"{args[0]}-r{n}" if n else args[0]
+            fut = mod.workflow(c, *((rid,) + tuple(args[1:])), **kw)
+            try:
+                return fut.result(timeout=t)
+            except TimeoutError:
+                if evict:
+                    self._evict(rid)
+                raise
+        return lambda args, kw, timeout=900: deadline_retry(lambda t, n: attempt(t, n, args, kw), timeout, "dask")
+
+    def _evict(self, rid):
+        """HEDICES_DASK_EVICT (Fig 13's failure trials only): the worker an instance's task is still processing on
+        past the client's deadline is taken out of the cluster, as an operator's watchdog would, instead of waiting
+        for the scheduler's own worker TTL (at least ten heartbeats, 5 s, on a small cluster); the scheduler then
+        reschedules what it held.  Only a worker that has also stopped sending heartbeats (none for a second, they
+        come every 0.5 s) is taken out: the one running the task, or holding an input it waits for."""
+        async def drop(dask_scheduler, suffix):
+            from distributed.metrics import time as now
+            cand = set()
+            for key, ts in dask_scheduler.tasks.items():
+                if not str(key).endswith(suffix):
+                    continue
+                if ts.processing_on is not None:
+                    cand.add(ts.processing_on)
+                for dep in ts.dependencies:
+                    cand.update(dep.who_has or ())
+            t = now()
+            addrs = {ws.address for ws in cand if t - ws.last_seen > 1.0}
+            for a in addrs:
+                await dask_scheduler.remove_worker(address=a, stimulus_id="client-deadline", close=False)
+            return sorted(addrs)
+        try:
+            gone = self.c.run_on_scheduler(drop, suffix=f"-{rid}")
+            if gone:
+                print(f"[dask] {rid} past its deadline: removed {', '.join(gone)}", flush=True)
+        except Exception as exc:  # noqa: BLE001 -- the resubmission goes ahead either way
+            print(f"[dask] evict {rid}: {type(exc).__name__}: {exc}", flush=True)
         return lambda args, kw, timeout=900: deadline_retry(lambda t, n: attempt(t, n, args, kw), timeout, "dask")
 
     def warm(self, mod, name, inp):

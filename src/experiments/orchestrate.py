@@ -267,6 +267,12 @@ def drive(out: Path, unit: str, args: list[str], wait: bool = True) -> int:
         for k, v in ((CONFIG.get("workload_env") or {}).get(args[args.index("--workload") + 1]) or {}).items():
             if k not in os.environ:
                 env[k] = str(v)
+    # a k8s system's own per-call timeout (HEDICES_KUBEEDGE_STAGE_TIMEOUT / HEDICES_KNATIVE_STAGE_TIMEOUT), else the
+    # shared HEDICES_K8S_STAGE_TIMEOUT
+    if "--system" in args:
+        own = env.get(f"HEDICES_{args[args.index('--system') + 1].upper()}_STAGE_TIMEOUT")
+        if own:
+            env["HEDICES_K8S_STAGE_TIMEOUT"] = own
     if not wait:
         spawn(MASTER, unit, argv, env)
         return 0
@@ -338,6 +344,13 @@ def plan_e6(root: Path, a, section: str = "e6") -> None:
             if done(out):
                 continue
             DRIVER_ENV.update(e6env)  # the master runs in the driver
+            # configs "cpu_max_khz" ({device class: kHz}): CPU frequency cap of that class during this workload's
+            # runs (testbed/cpufreq.sh; restored afterwards); HEDICES_E6_CPU_MAX_KHZ (JSON) overrides it.  Set before
+            # the testbed starts: each Branch probes its speed at start-up and the placement estimates rest on that
+            # probe (one taken before the cap landed made the capped class look full-speed for the whole run)
+            freq = json.loads(os.environ.get("HEDICES_E6_CPU_MAX_KHZ") or "null") or cfg.get("cpu_max_khz") or {}
+            for cls, khz in freq.items():
+                subprocess.run(["bash", str(CPUFREQ), "set", cls, str(int(khz))], check=False)
             start_hedices(["--no-cache"] if mode == "nocache" else [])
             if seg:
                 DRIVER_ENV["HEDICES_INPUT_SEGMENT"] = str(seg)
@@ -347,11 +360,6 @@ def plan_e6(root: Path, a, section: str = "e6") -> None:
                 DRIVER_ENV["HEDICES_WARM_CONC"] = str(wconc)
             if smix:
                 DRIVER_ENV["HEDICES_INPUT_SEGMENT_MIX"] = str(smix)
-            # configs "cpu_max_khz" ({device class: kHz}): CPU frequency cap of that class during this workload's
-            # runs (testbed/cpufreq.sh; restored afterwards); HEDICES_E6_CPU_MAX_KHZ (JSON) overrides it
-            freq = json.loads(os.environ.get("HEDICES_E6_CPU_MAX_KHZ") or "null") or cfg.get("cpu_max_khz") or {}
-            for cls, khz in freq.items():
-                subprocess.run(["bash", str(CPUFREQ), "set", cls, str(int(khz))], check=False)
             try:
                 drive(out, f"{section}-{mode}-{w}", [*cold(a), "--workload", w, "--mode", mode, "--warmup", str(a.warmup),
                                               "--n", str(n), "--concurrency", str(conc)])
@@ -651,7 +659,15 @@ def plan_eB(root: Path, a) -> None:
     # or t4 -- Table 4 measured on its own setting, apart from every other figure
     sec = a.eb_section
     if sec != "e10":
-        DRIVER_ENV.update({k: str(v) for k, v in ((CONFIG.get(sec) or {}).get("env") or {}).items()})
+        own = CONFIG.get(sec) or {}
+        DRIVER_ENV.update({k: str(v) for k, v in (own.get("env") or {}).items()})
+        # app_env: application settings for every process of every system (the driver, Deneb's Branches, Ray / Dask
+        # workers, the pods), e.g. the camera stream's JPEG quality; ray_env / dask_env: the baselines' settings of
+        # this run (over configs "ray_env" / "dask_env")
+        app = {k: str(v) for k, v in (own.get("app_env") or {}).items()}
+        os.environ.update(app); DRIVER_ENV.update(app)
+        RAY_ENV.update({k: str(v) for k, v in (own.get("ray_env") or {}).items()})
+        DASK_ENV.update({k: str(v) for k, v in (own.get("dask_env") or {}).items()})
     for system in a.systems:
         for w in a.workloads:
             # steady state first, exactly as plan_e10; then the session, which starts by undeploying the
@@ -688,7 +704,7 @@ def plan_e13(root: Path, a) -> None:
     restored afterwards, so no other experiment sees them."""
     fo = json.loads(os.environ.get("HEDICES_E13_FAILOVER") or "null") or (CONFIG.get("e13") or {}).get("failover") or {}
     saved = ({k: dict(v) for k, v in (("ray", RAY_ENV), ("dask", DASK_ENV), ("driver", DRIVER_ENV))},
-             {k: os.environ.get(k) for k in ("HEDICES_K8S_FAILOVER", "HEDICES_KNATIVE_MIN_SCALE")})
+             {k: os.environ.get(k) for k in ("HEDICES_K8S_FAILOVER", "HEDICES_KNATIVE_MIN_SCALE", "HEDICES_KNATIVE_TBC")})
     RAY_ENV.update({k: str(v) for k, v in (fo.get("ray_env") or {}).items()})
     DASK_ENV.update({k: str(v) for k, v in (fo.get("dask_env") or {}).items()})
     DRIVER_ENV.update({k: str(v) for k, v in (fo.get("driver_env") or {}).items()})
@@ -696,6 +712,8 @@ def plan_e13(root: Path, a) -> None:
         os.environ["HEDICES_K8S_FAILOVER"] = "1"
     if fo.get("knative_min_scale"):
         os.environ["HEDICES_KNATIVE_MIN_SCALE"] = str(fo["knative_min_scale"])
+    if fo.get("knative_burst_capacity") is not None:  # Knative's target-burst-capacity (0: activator off the path)
+        os.environ["HEDICES_KNATIVE_TBC"] = str(fo["knative_burst_capacity"])
     # Deneb: the Branch heartbeat period and the master's timeout on it (run.py --hb-timeout, default 0.5 / 1.5 s)
     hed = fo.get("hedices") or {}
     saved_extra = list(NORELY.get("extra", []))

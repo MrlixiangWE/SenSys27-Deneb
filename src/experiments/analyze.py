@@ -158,13 +158,20 @@ def p95_nearest(v):
     return s[min(len(s) - 1, int(round(0.95 * (len(s) - 1))))] if s else None
 
 
-def tukey_keep(v, k=3.0):
-    """Samples within Q3 + k*IQR (far outliers dropped; needs at least 4 samples)."""
+def tukey_keep(v, k=3.0, rare=0.1, far=3.0):
+    """Samples except far outliers (needs at least 4 samples): beyond Q3 + k*IQR, they are dropped when rare (at most
+    `rare` of the cell, at least one); when more lie beyond, they are a mode of the workload -- W2 re-detects on every
+    third frame, about a third of its instances at about 2x the others -- and only those above `far` times the
+    median are dropped."""
     if len(v) < 4:
         return list(v)
     s = sorted(v)
     q1, q3 = s[int(0.25 * (len(s) - 1))], s[int(round(0.75 * (len(s) - 1)))]
-    return [x for x in v if x <= q3 + k * (q3 - q1)]
+    fence = q3 + k * (q3 - q1)
+    if sum(1 for x in v if x > fence) <= max(1, int(rare * len(v))):
+        return [x for x in v if x <= fence]
+    med = s[len(s) // 2] if len(s) % 2 else (s[len(s) // 2 - 1] + s[len(s) // 2]) / 2
+    return [x for x in v if x <= max(fence, far * med)]
 
 
 def _edge_stages() -> dict:
@@ -785,7 +792,9 @@ def fig12(root: Path, rep: Path, out: dict) -> None:
                 dropped[s] += len(v) - len(keep)
                 trim[s][w][int(q)] = p95_nearest(keep) if keep else r["bursts"][q][w]["p95"]
     out["fig12_p95_trimmed_s"] = trim
-    out["fig12_trim"] = {"rule": "per cell, samples above Q3 + 3*IQR dropped before the P95", "dropped": dropped}
+    out["fig12_trim"] = {"rule": "per cell before the P95: samples above Q3 + 3*IQR dropped when at most 10 % of the "
+                                 "cell lie there (at least one), else only those also above 3x the median",
+                         "dropped": dropped}
     order = [s for s in SYSTEMS if s in trim]
     # the paper's Fig 12: 2 x 2 panels, each normalized by its largest P95, one line per system with its marker, a
     # zoom on q = 1-4 in an inset (the boxed region, joined to the inset by a line), sub-captions under the panels

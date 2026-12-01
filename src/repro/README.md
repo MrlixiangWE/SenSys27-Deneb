@@ -8,10 +8,10 @@ cd /opt/hedices            # this repository, at the same path on every host
 bash repro/run_all.sh      # or: bash repro/run_all.sh fig6 fig10 summary
 ```
 
-One round of everything (`ROUNDS=1 bash repro/run_all.sh sync hexp bexp summary`) takes about 5.5 hours, three
-rounds about 12 hours. On a shared testbed, queue runs with `repro/queue.sh submit <name> <step>...` (or the
-per-experiment scripts in `AE-process/`): jobs run one at a time, and a run started by hand waits for none --
-it refuses to start while a queued job holds the testbed.
+One round of everything (`ROUNDS=1 bash repro/run_all.sh sync hexp bexp table4 fig13 summary`) takes about
+6 hours, three rounds about 10 hours. On a shared testbed, queue runs with `repro/queue.sh submit <name> <step>...`
+(or the per-experiment scripts in `AE-process/`): jobs run one at a time, and a run started by hand refuses to
+start while a queued job holds the testbed.
 Each step skips result files that already exist, so an interrupted run is resumed by starting it again.
 Results go to `results/repro/` (`REPRO_OUT` changes it); the paper-vs-measured table is written to
 `results/repro/summary.txt`.
@@ -60,40 +60,22 @@ On the master only:
 
 All workload settings come from `experiments/configs/phys6r.json`; the steps only fix the run length.
 
-| Step | Command (`python -m experiments.orchestrate --out ...`) | Figure-specific settings in `phys6r.json` |
-|---|---|---|
-| `fig6` | `--plan e6 --workloads W --modes full,alpha0,static,rr,nocache --warmup 30 --n 200 --cold-cache --nocache-state package --pack-on-dispatch 0`, `ROUNDS` rounds | `e6`: per-workload concurrency and function-cache entries; W4 2-frame instances |
-| `fig8` | `--plan e8 --e8-instances 150 --concurrency 4` | |
-| `fig12` | `--plan e12 --systems hedices,ray,dask --warmup 60 --rounds 4 --bursts 1,...,8` | |
-| `fig13` | `--plan e13 --systems hedices,ray,dask --trials 5 --e13-workload W4` | |
-| `fig10` | `--plan e10 --systems S --workloads W --warmup 60 --n 40`, every system, `ROUNDS` rounds (Kubernetes rebuilt each round) | `e10`: concurrency 8 / 4 / 5 / 3; `dask_env` |
-| `table3` | `--plan t3s --systems S --warmup 0 --n 200 --concurrency 4` | |
-| `fig9` | `--plan e9 --warmup 60 --n 40 --trials 5` on `topology_phys6r_f9b.json` | `e9`: concurrency, input segments, @NoRely batching, slot policy |
+| Step | Paper item | Plan (`python -m experiments.orchestrate --plan ...`) | Settings in `phys6r.json` |
+|---|---|---|---|
+| `fig6` | Fig 6 | `e6`, five modes per workload, `ROUNDS` rounds | `e6` |
+| `fig7` | Fig 7 | `e7`, five modes, then full / alpha=0 over a closed-loop load sweep | `e7` |
+| `fig8` | Fig 8 | `e8`, 150 instances from cold caches | |
+| `fig9` | Fig 9 | `e9`, @NoRely on / off, five groups, on `topology_phys6r_f9b.json` | `e9` |
+| `bexp` | Fig 10, 11, 12 | `eB` steady state and bursts, all five systems, `ROUNDS` rounds | `e10` |
+| `table4` | Table 4 | `eB` steady state and deployment session, all five systems | `t4` |
+| `fig13` | Fig 13 | `e13`, worker failures under W4 load, all five systems | `e13` |
+
+`hexp` is `fig6 fig7 fig8 fig9`. `fig10` and `fig12` run the steady-state and burst phases of `bexp` on their own.
 
 Every run goes through `run_guarded` (`repro/guard.sh`): it waits for a stable master uplink
 (`LINK_IF`, default `eno1`) and redoes a run up to three times when it failed, rebuilding the testbed.
 
-## Expected results and variance
+## Expected results
 
-The values measured with this code (`results/` of 2026-11-12) and the paper's:
-
-| | Measured | Paper |
-|---|---|---|
-| Fig 6 alpha0 | W1 +4.7 / +10.2, W2 +6.3 / +10.5, W3 +6.1 / +6.3, W4 +4.7 / +2.8 % | +4 / +7 / +6 / +6 % |
-| Fig 6 static | +14-16, +23-24, +16, +6.5-8.7 % | +10 / +18 / +12 / +12 % |
-| Fig 6 RR | +23, +37, +18-21, +19-20 % | +24 / +26 / +14 / +19 % |
-| Fig 6 nocache | +39, +46-47, +19-21, +11-15 % | +47 / +47 / +26 / +32 % |
-| Fig 7 AGX share | static and nocache 81 / 85 / 50 / 70 %, full 0 / 0 / 23 / 39-44 % | static 55-72, nocache 64-77, full 6-9 % |
-| Fig 9 @NoRely reduction | about 20 / 15 / 20 / 15 % | 16 / 17 / 18 / 13 % |
-| Fig 10 Ray / Dask / KubeEdge / Knative vs Deneb | W1 1.91 / 2.24 / 1.93 / 2.03, W2 1.88 / 2.06 / 1.88 / 2.05, W3 1.63 / 1.99 / 1.73 / 1.79, W4 1.47 / 1.83 / 1.69 / 1.56 | W1 1.55 / 1.77 / 1.71 / 1.88, W2 1.47 / 1.69 / 1.65 / 1.79, W3 1.41 / 1.58 / 1.53 / 1.67, W4 1.44 / 1.62 / 1.57 / 1.71 |
-| Fig 12 | Deneb has the lowest p95 at every burst size | same |
-| Fig 13 | Deneb 0.04-1.4 s, Ray 6.4-7.1 s, Dask 30 s | |
-
-Known deviations: Fig 6 W4 nocache (+11-15 %, the paper +32: seven stages, and the stages chained in one dispatch
-parse their shared module once), Fig 7 full on W3 / W4 (the AGX runs detection faster here), Table 4 (Deneb lowest in every column, but 2.5-4.4 KB
-per instance against the paper's 12-24, and Ray / Knative 9-41x Deneb against about 2x), Fig 11
-(Transfer 1-2 % of an instance, the paper about 5 %).
-
-Single rounds vary: one batch of five Fig 9 trials for W1 gave 17.2 %, another 22.5 %; a Ray round now
-and then lands on a bad actor layout (2x the latency).  Compare medians over at least two rounds
-(`ROUNDS=3` for a tighter Fig 6 / Fig 10).
+`repro/summarize.py` prints every measured value next to the paper's; the expected values of each experiment are
+listed in the artifact README (Experiments 1-6).

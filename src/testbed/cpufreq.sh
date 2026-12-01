@@ -1,5 +1,5 @@
 #!/bin/bash
-# testbed/cpufreq.sh set <class> <kHz> | restore <class> | check | lock
+# testbed/cpufreq.sh set <class> <kHz> | restore <class> | check | lock | links
 # Cap (or restore) the CPU frequency of one device class's hosts: a per-figure compute setting (configs
 # "cpu_max_khz", applied by experiments/orchestrate.py around a workload's runs). agx: the AGX host; pi5: the Raspberry Pi; nx: the three NX
 # boards that host nothing else (the master's own board, nx-3's host, is left alone). Writes scaling_max_freq on
@@ -58,6 +58,24 @@ lock() {
   done
   return $bad
 }
+# the testbed's one slow link: nx-0's board (nx6) sits on a 100 Mb/s port (README, topology). Its kernel cannot shape
+# (no htb), so the port itself is held at 100 Mb/s full duplex (auto-negotiation on, only that mode advertised,
+# kept by NetworkManager) -- a re-cabled port that came up at 1 Gb/s changes where W3 places its stages
+LINKS="orin@192.168.3.6:eno1:100"
+links() {
+  local spec h dev want got bad=0
+  for spec in $LINKS; do
+    IFS=: read -r h dev want <<< "$spec"
+    got=$(rsh "$h" "cat /sys/class/net/$dev/speed" 2>/dev/null)
+    [ "$got" = "$want" ] && continue
+    rsh "$h" "c=\$(nmcli -t -f NAME,DEVICE con show --active | sed -n 's/:$dev\$//p' | head -1); [ -n \"\$c\" ] &&
+      sudo -n nmcli con mod \"\$c\" 802-3-ethernet.auto-negotiate yes 802-3-ethernet.speed $want 802-3-ethernet.duplex full &&
+      sudo -n nmcli con up \"\$c\"" > /dev/null 2>&1
+    for _ in $(seq 1 30); do got=$(rsh "$h" "cat /sys/class/net/$dev/speed" 2>/dev/null); [ "$got" = "$want" ] && break; sleep 2; done
+    if [ "$got" = "$want" ]; then echo "links: ${h#*@} $dev was not at $want Mb/s, set again"; else echo "links: ${h#*@} $dev at ${got:-?} Mb/s, not $want"; bad=1; fi
+  done
+  return $bad
+}
 case $op in
   set)
     for h in $(hosts_of "$cls"); do rsh "$h" "${SET//KHZ/$khz}"; echo "cpufreq set $cls $h: $(rsh "$h" 'cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_max_freq')"; done
@@ -71,5 +89,6 @@ case $op in
     done
     lock ;;
   lock) lock ;;
-  *) echo "usage: cpufreq.sh set <agx|nx|pi5> <kHz> | restore <agx|nx|pi5> | check | lock"; exit 2 ;;
+  links) links ;;
+  *) echo "usage: cpufreq.sh set <agx|nx|pi5> <kHz> | restore <agx|nx|pi5> | check | lock | links"; exit 2 ;;
 esac

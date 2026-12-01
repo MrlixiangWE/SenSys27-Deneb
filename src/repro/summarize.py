@@ -81,12 +81,17 @@ def _p95_nearest(v):
     return s[min(len(s) - 1, int(round(0.95 * (len(s) - 1))))] if s else None
 
 
-def _tukey_keep(v, k=3.0):
+def _tukey_keep(v, k=3.0, rare=0.1, far=3.0):
+    """experiments.analyze.tukey_keep: beyond Q3 + k*IQR dropped when rare, else only above `far` times the median."""
     if len(v) < 4:
         return list(v)
     s = sorted(v)
     q1, q3 = s[int(0.25 * (len(s) - 1))], s[int(round(0.75 * (len(s) - 1)))]
-    return [x for x in v if x <= q3 + k * (q3 - q1)]
+    fence = q3 + k * (q3 - q1)
+    if sum(1 for x in v if x > fence) <= max(1, int(rare * len(v))):
+        return [x for x in v if x <= fence]
+    med = s[len(s) // 2] if len(s) % 2 else (s[len(s) // 2 - 1] + s[len(s) // 2]) / 2
+    return [x for x in v if x <= max(fence, far * med)]
 
 
 def cell(v, ref=None, nd=1, refnd=None, sign=False, unit=""):

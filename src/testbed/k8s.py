@@ -646,6 +646,11 @@ def testbed_manifest(flavor: str, w: str) -> str:
             # one warm pod per service (Fig 13's failure trials may keep more: HEDICES_KNATIVE_MIN_SCALE)
             d["spec"]["template"]["metadata"]["annotations"]["autoscaling.knative.dev/min-scale"] = \
                 os.environ.get("HEDICES_KNATIVE_MIN_SCALE", "1")
+            # Fig 13's failure trials may set the burst capacity (HEDICES_KNATIVE_TBC): 0 keeps the activator off the
+            # request path while warm pods exist, so requests always go from the gateway to the pods
+            if os.environ.get("HEDICES_KNATIVE_TBC"):
+                d["spec"]["template"]["metadata"]["annotations"]["autoscaling.knative.dev/target-burst-capacity"] = \
+                    os.environ["HEDICES_KNATIVE_TBC"]
         if failover():  # Fig 13: a stage's replicas on different nodes, so a lost node leaves each stage a replica
             match = (d["spec"]["template"]["metadata"].get("labels") if d["kind"] == "Deployment" else None) \
                 or {"serving.knative.dev/service": d["metadata"]["name"]}
@@ -653,6 +658,9 @@ def testbed_manifest(flavor: str, w: str) -> str:
                 {"weight": 100, "podAffinityTerm": {"labelSelector": {"matchLabels": dict(match)},
                                                     "topologyKey": "kubernetes.io/hostname"}}]}
         for c in spec["containers"]:
+            for k in ("HEDICES_JPEG_QUALITY",):  # an application setting of the run (configs "t4" "app_env")
+                if os.environ.get(k):
+                    c.setdefault("env", []).append({"name": k, "value": os.environ[k]})
             req = c["resources"]["requests"]
             req["cpu"] = scale_cpu(req["cpu"])
             if REQUEST_FACTOR["value"] != 1.0:  # side-by-side deployments: memory as well

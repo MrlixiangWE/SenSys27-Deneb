@@ -13,7 +13,7 @@ per experiment that reruns the figures and tables of Section 5 (Evaluation) on o
 values next to the paper's.
 
 We apply for the **Artifacts Available**, **Artifacts Evaluated – Functional / Reusable** and **Results Validated –
-Reproduced** badges. Reviewers get remote access to the testbed the results were measured on; nothing has to be
+Reproduced** badges. Reviewers use the testbed the results were measured on, from a web page; nothing has to be
 built or bought. Questions are welcome through HotCRP at any time.
 
 ## TODO List
@@ -40,16 +40,30 @@ src/testbed/           network namespaces, cgroups and link shaping across the s
 src/repro/             run_all.sh (all steps), queue.sh (job queue), summarize.py (paper vs measured), monitor.py
 ```
 
+## The Web Page
+
+The testbed is run from a web page; its address and password are in the artifact appendix on HotCRP. The page has
+four panels: a live camera view of the six boards (top left), the CPU load, memory and temperature of every board
+(top right), the log of the running job (bottom left) and the results, one card per paper item with the plot and a
+table of measured values next to the paper's (bottom right).
+
+**Run full evaluation** in the header queues every experiment as one job; **Run** (or **Re-run**) on a card queues
+that experiment alone. Each button asks for a second click. Jobs belong to the network they were submitted from:
+anyone can queue, each reviewer can stop or remove only their own jobs, a job queued behind another one shows when
+it will start, and every result is visible to everyone. A network can have up to three jobs at a time, one of each
+kind.
+
 ## Testbed Access and the Job Queue
 
 | Host | Device | Role | Cores |
 |---|---|---|---|
-| orin0 | Jetson Orin | master + edge worker nx-3 | 4 (slice) |
+| orin0 | Jetson Orin NX | master + edge worker nx-3 | 4 (slice) |
 | agx | Jetson AGX Orin | cloud worker agx-0 | 12 |
-| nx6 / nx7 / nx9 | Jetson Orin NX ×3 | edge workers nx-0 / nx-1 / nx-2 (nx-0 on a 100 Mb/s port) | 8 each |
+| nx6 / nx7 / nx9 | Jetson Orin NX ×3 | edge workers nx-0 / nx-1 / nx-2 (nx-0 at 100 Mb/s) | 8 each |
 | pi | Raspberry Pi 5 | edge worker pi5-0 | 4 |
 
-**Login details are provided through HotCRP.** Everything runs on `orin0`, where the code of `src/` is installed at
+The command line is an alternative to the web page; **an SSH account on `orin0` is available on request through
+HotCRP.** Everything runs on `orin0`, where the code of `src/` is installed at
 `/opt/hedices` (with the experiment scripts in `/opt/hedices/AE-process`).
 
 The experiments share one testbed, so runs never overlap: every `run.sh` **queues** its run and returns at once,
@@ -71,7 +85,7 @@ Jobs run one after another; a full evaluation takes about 6 hours, so please que
 On the testbed (already installed): five NVIDIA Jetson boards and a Raspberry Pi 5 on one LAN; Python 3.12 with
 PyTorch 2.14.1, ONNX Runtime 1.31.0, Ray 2.59.0, Dask 2026.8.0, gRPC 1.84.0 (`src/repro/requirements.txt`); k3s
 1.32.13, KubeEdge 1.23.1, Knative 1.20.3; the application assets (models and inputs, 650 MB). On the reviewer's
-side: an SSH client. Setting up another testbed is described in `src/repro/README.md`.
+side: a web browser (an SSH client for the command line). Setting up another testbed is described in `src/repro/README.md`.
 
 ## Experimental Validation Steps and Expected Results
 
@@ -109,15 +123,14 @@ Each command below is run in `/opt/hedices/AE-process`. Times are for one round 
 | W3 | +5 – +10 (+4.1) | +13 – +19 (+9.5) | +14 – +21 (+14.8) | +23 – +29 (+24.8) |
 | W4 | +6 – +11 (+3.9) | +14 – +18 (+10.1) | +24 – +28 (+18.4) | +28 – +33 (+31.2) |
 
-  Fig 7, share of edge-stage dispatches on the AGX, % (full and α=0 pooled over a closed-loop load sweep; their W4
-  cells are from three runs of the current W4 setting):
+  Fig 7, share of edge-stage dispatches on the AGX, % (full and α=0 pooled over a closed-loop load sweep):
 
 | | W1 | W2 | W3 | W4 | paper |
 |---|---|---|---|---|---|
-| full | 4.1 – 6.4 | 7.9 – 10.0 | 4.8 – 6.5 | 6.3 – 6.6 | 6.3 / 8.8 / 9.3 / 6.3 |
-| α=0 | 14 – 20 | 21 – 26 | 9 – 30 | 7.5 – 9.7 | 19.1 / 11.6 / 11.8 / 11.4 |
+| full | 4.1 – 6.4 | 7.9 – 10.0 | 4.8 – 6.5 | 5.9 – 6.6 | 6.3 / 8.8 / 9.3 / 6.3 |
+| α=0 | 14 – 24 | 21 – 26 | 9 – 13 | 7.5 – 10.8 | 19.1 / 11.6 / 11.8 / 11.4 |
 | static | 62.5 | 70.0 | 75.0 | 55.0 | 61.3 / 60.2 / 72.2 / 55.2 |
-| RR | 16.5 – 17 | 16.5 | 16.5 – 17 | 16.5 – 17 | 20.9 / 21.8 / 19.7 / 22.4 |
+| RR | 16.5 – 17 | 16.5 – 17 | 16.5 – 17 | 16.5 – 17 | 20.9 / 21.8 / 19.7 / 22.4 |
 | nocache | 62.5 | 70.0 | 75.0 | 55.0 | 66.9 / 64.0 / 76.6 / 64.7 |
 
 ### Experiment 2: Cache Dynamics (Fig 8)
@@ -151,8 +164,8 @@ Each command below is run in `/opt/hedices/AE-process`. Times are for one round 
   system, the same rule for every system); the ones set aside are kept as `.outlier_*` files and listed at the end of
   the Fig 13 table in `summary.txt`.
 - **Expected Results**: Deneb recovers in 0.5–0.7 s (median about 0.6 s), ahead of every baseline: Ray 1.1–2.1 s
-  (median 1.3–1.8 s), Dask 2–8 s (6–7 s), KubeEdge and Knative mostly 4–10 s (6–8.5 s), with single failures up to
-  about 20 s.
+  (median 1.3–1.8 s), Dask 2.0–2.2 s (about 2.1 s), KubeEdge 5–14 s (6–8 s) and Knative 8–28 s (9–13 s), in the
+  paper's order.
 
 ### Experiment 6: Network Traffic per Instance (Table 4)
 
@@ -160,8 +173,8 @@ Each command below is run in `/opt/hedices/AE-process`. Times are for one round 
 - **What it does**: Table 4 on its own setting (configs `t4`), apart from the other figures: for every system and
   workload a steady-state run, counting all bytes the nodes send per completed instance, then a deployment session
   (for Dask, whose consecutive stages of a tier run as one task, the application data at its stage boundaries).
-- **Expected Results**: Deneb transfers the least per instance on every workload; the others 1.5–4× of it (paper
-  1.6–3.2×).
+- **Expected Results**: Deneb transfers the least per instance on every workload, about 7, 14, 27 and 27 KB on W1–W4
+  (paper 12.4, 18.3, 24.1, 19.1); the baselines move 1.6–3.7× as much (paper 1.8–3.2×).
 
 ## Pre-collected Results
 
@@ -169,23 +182,14 @@ Each command below is run in `/opt/hedices/AE-process`. Times are for one round 
 can be compared without rerunning: `summary.txt` (all items against the paper), `<step>/report/*.png` (plots) and
 `<step>/report/summary.json`; `one_round/summary_run{1,2,3}.txt` are three independent one-round runs
 (`run_all.sh`). Fig 6 in `fig6_r{1,2,3}/`, Fig 7 in `fig7/`, Fig 8 in `fig8/`, Fig 9 in `fig9/`,
-Fig 10 in `fig10_r{1,2,3}/`, Fig 11, Table 4 and Fig 12 in `bexp_r{1,2,3}/` (collected before Table 4 had its own
-step; `6-Traffic` writes it to `table4/`), Fig 13 in `fig13/` (one run of `5-Recovery`, 10 failures per system).
-
-## Known Deviations
-
-- **Fig 6**: W2 α=0 and W1 nocache lie above the paper (favourable to Deneb).
-- **Fig 7**: α=0 W2 lies above the paper: W2's last edge stage runs after the cloud-tier `aggregate`, and α=0 sends it
-  with that dispatch to the AGX. RR is 17 % (one AGX of six devices; the paper's testbed has two of ten).
-- **Fig 10**: Dask W2 / W3 are relatively slower than in the paper; Knative W4 is lower (1.58 against 1.71). Deneb
-  W1 settles in one of two layouts (about 22 or 25 ms), so the W1 ratios move by about 0.1 between runs.
-- **Fig 11**: Transfer is 1–2 % of an instance (paper about 5 %).
+Fig 10 in `fig10_r{1,2,3}/`, Fig 11 and Fig 12 in `bexp_r{1,2,3}/`, Table 4 in `table4/` (one run of `6-Traffic`),
+Fig 13 in `fig13/` (one run of `5-Recovery`, 10 failures per system).
 
 ## Variance
 
-Over three complete runs and three one-round runs on the final code, every Fig 6 cell keeps its sign (no tie),
-Fig 7 agrees within about 1 point for full / static / RR / nocache, and Fig 9 within about 5 points. A single
-round's spread sits mostly on the baseline side (e.g. Ray W1 1.8–2.5×); the summary takes medians over the rounds.
+Over three complete runs and five one-round runs on the final code, every Fig 6 cell keeps its sign, Fig 7 agrees
+within about 1 point for static / RR / nocache, and Fig 9 within about 5 points. `ROUNDS=3` reports the median of
+three rounds.
 
 ## License
 
