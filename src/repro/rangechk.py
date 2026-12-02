@@ -14,7 +14,9 @@
 The ranges (repro/ranges.json) are the span of the same value over earlier reproductions on this testbed, widened.
 --try K: a value outside its range is reported and its result files are set aside (renamed *.outlierK, so no step
 reads them and the next run measures them again); exit 1 when something was set aside, else 0.  When Deneb's full
-latency is outside its range only that file is set aside (the other modes' increases are relative to it).
+latency is outside its range only that file is set aside (the other modes' increases are relative to it).  The same
+when it is inside its range but three or more of the other modes' increases are off on the same side: the value they
+share is full, so full is measured again and the other modes are kept.
 --final: report what is still outside after the retests (kept as measured); exit 2 / 3 when that includes one / several
 cells of Deneb's own latency (run_all.sh stops a run at two such cells: the testbed itself is off), else 0.  Reports go to stdout for the run log."""
 import glob
@@ -43,14 +45,19 @@ def out_of(v, rng):
     return v is not None and not (rng[0] <= v <= rng[1])
 
 
+SHARED = 3   # this many increases off on the same side: the value they share (full) is the odd one
+
+
 def fig6(d, w):
-    """[(label, value, range, unit, stems, own)] outside the range; own: Deneb's own latency."""
+    """[(label, value, range, unit, stems, own[, why])] outside the range; own: Deneb's own latency; why: the
+    reason when it is not "outside its range"."""
     e6 = os.path.join(d, "e6")
     rnd = os.path.basename(d.rstrip("/")).replace("fig6_", "")
     full = mean_ms(os.path.join(e6, f"hedices_full_{w}.json"))
     rng = RANGES["fig6"]["full_ms"][w]
+    stem = os.path.join(e6, f"hedices_full_{w}")
     if out_of(full, rng):
-        return [(f"Fig 6 {rnd} {w} full", full, rng, " ms", [os.path.join(e6, f"hedices_full_{w}")], True)]
+        return [(f"Fig 6 {rnd} {w} full", full, rng, " ms", [stem], True)]
     if not full:
         return []
     bad = []
@@ -59,6 +66,11 @@ def fig6(d, w):
         inc = 100 * (v - full) / full if v is not None else None
         if out_of(inc, per[w]):
             bad.append((f"Fig 6 {rnd} {w} {NAME[m]}", inc, per[w], " %", [os.path.join(e6, f"hedices_{m}_{w}")], False))
+    for side, word in (([b for b in bad if b[1] < b[2][0]], "below"), ([b for b in bad if b[1] > b[2][1]], "above")):
+        if len(side) >= SHARED:
+            names = ", ".join(b[0].split()[-1] for b in side)
+            return [(f"Fig 6 {rnd} {w} full", full, rng, " ms", [stem], False,
+                     f"inside {rng[0]:.1f}–{rng[1]:.1f}, but the increases of {names} over it are all {word} their ranges")]
     return bad
 
 
@@ -206,14 +218,14 @@ def main():
     bad = {"fig6": lambda: fig6(rest[0], rest[1]), "fig9": lambda: fig9(rest[0]),
            "fig7": lambda: fig7(rest[0]), "fig8": lambda: fig8(rest[0]),
            "fig10": lambda: fig10(rest[0], rest[1], rest[2:]), "table4": lambda: table4(rest[0], rest[1])}[kind]()
-    for label, v, rng, unit, stems, own in bad:
+    for label, v, rng, unit, stems, own, *why in bad:
         nd = 2 if unit == "×" else 1
         shown = f"{v:.{nd}f}{unit}" if unit != " %" else f"{v:+.1f} %"
-        span = f"{rng[0]:.{nd}f}–{rng[1]:.{nd}f}"
+        what = why[0] if why else f"outside {rng[0]:.{nd}f}–{rng[1]:.{nd}f} (earlier runs on this testbed)"
         if final:
-            print(f"   range check: {label} {shown}, outside {span} (earlier runs on this testbed), kept as measured")
+            print(f"   range check: {label} {shown}, {what}, kept as measured")
         else:
-            print(f"   range check: {label} {shown}, outside {span} (earlier runs on this testbed): measured again ({k}/{n})")
+            print(f"   range check: {label} {shown}, {what}: measured again ({k}/{n})")
             set_aside(stems, k)
     if final:
         own = sum(1 for b in bad if b[5])
