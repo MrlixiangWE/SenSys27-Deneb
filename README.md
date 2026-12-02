@@ -88,8 +88,8 @@ evaluation needs can be done there: start experiments, follow them live, and rea
 
 Jobs belong to the network they were submitted from. Anyone can queue, each reviewer can stop or remove only their
 own jobs, and every result is visible to everyone. If another reviewer's job is running, the page marks it as in use;
-a job you submit then waits in the queue and shows when it will start. A network can have up to three jobs at a time,
-one of each kind.
+a job you submit then waits in the queue and shows when it will start. A network can have up to three jobs running or
+queued at a time, one of each kind.
 
 ## Testbed Access and the Job Queue
 
@@ -122,7 +122,7 @@ Jobs run one after another; a full evaluation takes about 6 hours, so please que
 
 On the testbed (already installed): five NVIDIA Jetson boards and a Raspberry Pi 5 on one LAN; Python 3.12 with
 PyTorch 2.14.1, ONNX Runtime 1.31.0, Ray 2.59.0, Dask 2026.8.0, gRPC 1.84.0 (`src/repro/requirements.txt`); k3s
-1.32.13, KubeEdge 1.23.1, Knative 1.20.3; the application assets (models and inputs, 650 MB). On the reviewer's
+1.32.13, KubeEdge 1.23.1, Knative 1.20.3; the application assets (inputs and the YOLOX model file, 550 MB). On the reviewer's
 side: a web browser (an SSH client for the command line). Setting up another testbed is described in `src/repro/README.md`.
 
 ## Experimental Validation Steps and Expected Results
