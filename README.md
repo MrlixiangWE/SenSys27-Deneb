@@ -166,37 +166,50 @@ Each command below is run in `/opt/hedices/AE-process`. Times are for one round 
   the testbed of the paper has ten devices (two AGX, four Orin NX, four Pi 5), this one six (one AGX, four Orin NX, one
   Pi 5). RR, for example, spreads the dispatches evenly over the workers, so the AGX receives about 1/6 here and 2/10
   in the paper. The pattern is the same on both: full keeps edge stages on the edge devices, static and nocache move
-  most of them to the AGX.
+  most of them to the AGX. Expected range; paper in brackets:
 
-| | W1 | W2 | W3 | W4 | paper |
-|---|---|---|---|---|---|
-| full | 5.0 – 7.0 | 7.0 – 10.0 | 4.0 – 10.5 | 5.0 – 7.5 | 6.3 / 8.8 / 9.3 / 6.3 |
-| α=0 | 13 – 26 | 10 – 27 | 8 – 15 | 6 – 13 | 19.1 / 11.6 / 11.8 / 11.4 |
-| static | 60 – 64 | 58 – 72 | 70 – 76 | 54 – 56 | 61.3 / 60.2 / 72.2 / 55.2 |
-| RR | 15 – 24 | 15 – 24 | 15 – 24 | 15 – 24 | 20.9 / 21.8 / 19.7 / 22.4 |
-| nocache | 61 – 69 | 62 – 72 | 74 – 79 | 54 – 67 | 66.9 / 64.0 / 76.6 / 64.7 |
+| | W1 | W2 | W3 | W4 |
+|---|---|---|---|---|
+| full | 5.0 – 7.0 (6.3) | 7.0 – 10.0 (8.8) | 4.0 – 10.5 (9.3) | 5.0 – 7.5 (6.3) |
+| α=0 | 13 – 26 (19.1) | 10 – 27 (11.6) | 8 – 15 (11.8) | 6 – 13 (11.4) |
+| static | 60 – 64 (61.3) | 58 – 72 (60.2) | 70 – 76 (72.2) | 54 – 56 (55.2) |
+| RR | 15 – 24 (20.9) | 15 – 24 (21.8) | 15 – 24 (19.7) | 15 – 24 (22.4) |
+| nocache | 61 – 69 (66.9) | 62 – 72 (64.0) | 74 – 79 (76.6) | 54 – 67 (64.7) |
 
 ### Experiment 2: Cache Dynamics (Fig 8)
 
 - **Steps**: `bash 2-CacheDynamics/run.sh <name>`
-- **Expected Results**: σ(t) rises while the caches form, peaks at 1.2–2.0 (paper about 1.4) and decays to 0; α(t)
-  follows and peaks at 0.4–0.55 (about 0.45).
+- **Expected Results**: σ(t) rises while the caches form, peaks and decays to 0; α(t) follows. Peak of the plotted
+  curves (expected range; paper in brackets):
+
+| | peak |
+|---|---|
+| σ(t) | 1.2 – 2.0 (about 1.4) |
+| α(t) | 0.4 – 0.55 (about 0.45) |
 
 ### Experiment 3: Local Parallelism with @NoRely (Fig 9)
 
 - **Steps**: `bash 3-NoRely/run.sh <name>` (runs on a three-worker layout of the testbed)
-- **Expected Results**: latency reduction with @NoRely W1 14–27 % (paper 16.4), W2 10–20 % (16.9), W3 16–26 %
-  (18.1), W4 10–24 % (13.4).
+- **Expected Results**: latency reduction with @NoRely, % (expected range; paper in brackets):
+
+| | W1 | W2 | W3 | W4 |
+|---|---|---|---|---|
+| reduction | 14 – 27 (16.4) | 10 – 20 (16.9) | 16 – 26 (18.1) | 10 – 24 (13.4) |
 
 ### Experiment 4: Comparison with the Baselines (Fig 10, Fig 11, Fig 12)
 
 - **Steps**: `bash 4-EndToEnd/run.sh <name>`
 - **Expected Results**:
-  - **Fig 10**: Deneb is the fastest system on every workload. Latency relative to Deneb, W1–W4 (expected range;
-    paper in brackets): Ray 1.45–2.69 / 1.40–1.85 / 1.35–1.79 / 1.38–1.70 (1.55 / 1.47 / 1.41 / 1.44), Dask
-    1.70–2.29 / 1.60–2.20 / 1.50–2.11 / 1.55–2.05 (1.77 / 1.69 / 1.58 / 1.62), KubeEdge 1.58–1.98 / 1.58–1.95 /
-    1.45–2.10 / 1.46–1.70 (1.71 / 1.65 / 1.53 / 1.57), Knative 1.68–2.45 / 1.72–2.13 / 1.58–1.88 / 1.45–1.80
-    (1.88 / 1.79 / 1.67 / 1.71).
+  - **Fig 10**: Deneb is the fastest system on every workload. Latency relative to Deneb (expected range; paper in
+    brackets):
+
+    | | W1 | W2 | W3 | W4 |
+    |---|---|---|---|---|
+    | Ray | 1.45 – 2.69 (1.55) | 1.40 – 1.85 (1.47) | 1.35 – 1.79 (1.41) | 1.38 – 1.70 (1.44) |
+    | Dask | 1.70 – 2.29 (1.77) | 1.60 – 2.20 (1.69) | 1.50 – 2.11 (1.58) | 1.55 – 2.05 (1.62) |
+    | KubeEdge | 1.58 – 1.98 (1.71) | 1.58 – 1.95 (1.65) | 1.45 – 2.10 (1.53) | 1.46 – 1.70 (1.57) |
+    | Knative | 1.68 – 2.45 (1.88) | 1.72 – 2.13 (1.79) | 1.58 – 1.88 (1.67) | 1.45 – 1.80 (1.71) |
+
   - **Fig 11**: Pack / Parse / Transfer stay small next to Control and Execute (Transfer 1–2 % of an instance).
   - **Fig 12**: Deneb has the lowest p95 at every burst size, for every workload.
 
@@ -205,8 +218,12 @@ Each command below is run in `/opt/hedices/AE-process`. Times are for one round 
 - **Steps**: `bash 5-Recovery/run.sh <name>`
 - **What it does**: each system runs W4 under load while a busy edge worker is cut off from the network, 10 times per
   system (configs `e13`); a failure's recovery time runs from the cut until instances complete normally again.
-- **Expected Results**: Deneb recovers first. Median recovery time: about 0.6 s for Deneb, 1.1–1.9 s for Ray, about
-  2.1 s for Dask, 6–8 s for KubeEdge and 9–17 s for Knative, the same order as in the paper.
+- **Expected Results**: Deneb recovers first, and the systems follow in the same order as in the paper. Median
+  recovery time, s:
+
+| | Deneb | Ray | Dask | KubeEdge | Knative |
+|---|---|---|---|---|---|
+| median | about 0.6 | 1.1 – 1.9 | about 2.1 | 6 – 8 | 9 – 17 |
 
 ### Experiment 6: Network Traffic per Instance (Table 4)
 
@@ -214,8 +231,12 @@ Each command below is run in `/opt/hedices/AE-process`. Times are for one round 
 - **What it does**: Table 4 on its own setting (configs `t4`), apart from the other figures: for every system and
   workload a steady-state run, counting all bytes the nodes send per completed instance, then a deployment session
   (for Dask, whose consecutive stages of a tier run as one task, the application data at its stage boundaries).
-- **Expected Results**: Deneb transfers the least per instance on every workload: 7–14, 13–20, 22–28 and 17–28 KB on
-  W1–W4 (paper 12.4, 18.3, 24.1, 19.1); the baselines move 1.5–3.7× as much (paper 1.8–3.2×).
+- **Expected Results**: Deneb transfers the least per instance on every workload; the baselines move 1.5–3.7× as
+  much (paper 1.8–3.2×). Deneb, KB per instance (expected range; paper in brackets):
+
+| | W1 | W2 | W3 | W4 |
+|---|---|---|---|---|
+| Deneb | 7 – 14 (12.4) | 13 – 20 (18.3) | 22 – 28 (24.1) | 17 – 28 (19.1) |
 
 ## Reference Output
 
