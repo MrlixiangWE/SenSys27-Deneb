@@ -16,7 +16,9 @@ The ranges (repro/ranges.json) are the span of the same value over earlier repro
 reads them and the next run measures them again); exit 1 when something was set aside, else 0.  When Deneb's full
 latency is outside its range only that file is set aside (the other modes' increases are relative to it).  The same
 when it is inside its range but three or more of the other modes' increases are off on the same side: the value they
-share is full, so full is measured again and the other modes are kept.
+share is full, so full is measured again (at most twice) and the other modes are kept.  In Fig 10 likewise: when two
+or more baselines' ratios of a workload are off on the same side, Deneb's latency of that workload is measured again
+(once per round), on a testbed without the Kubernetes cluster of the baseline whose turn it is (run_all.sh).
 --final: report what is still outside after the retests (kept as measured); exit 2 / 3 when that includes one / several
 cells of Deneb's own latency (run_all.sh stops a run at two such cells: the testbed itself is off), else 0.  Reports go to stdout for the run log."""
 import glob
@@ -45,7 +47,9 @@ def out_of(v, rng):
     return v is not None and not (rng[0] <= v <= rng[1])
 
 
-SHARED = 3   # this many increases off on the same side: the value they share (full) is the odd one
+SHARED = 3          # Fig 6: this many increases off on the same side -> the value they share (full) is the odd one
+SHARED_TRIES = 2    # ... and full is measured again for that at most this many times, then the modes themselves
+SHARED_RATIOS = 2   # Fig 10: this many baselines' ratios off on the same side -> Deneb's latency is the odd one
 
 
 def fig6(d, w):
@@ -67,7 +71,7 @@ def fig6(d, w):
         if out_of(inc, per[w]):
             bad.append((f"Fig 6 {rnd} {w} {NAME[m]}", inc, per[w], " %", [os.path.join(e6, f"hedices_{m}_{w}")], False))
     for side, word in (([b for b in bad if b[1] < b[2][0]], "below"), ([b for b in bad if b[1] > b[2][1]], "above")):
-        if len(side) >= SHARED:
+        if len(side) >= SHARED and len(glob.glob(glob.escape(stem) + ".json.outlier*")) < SHARED_TRIES:
             names = ", ".join(b[0].split()[-1] for b in side)
             return [(f"Fig 6 {rnd} {w} full", full, rng, " ms", [stem], False,
                      f"inside {rng[0]:.1f}–{rng[1]:.1f}, but the increases of {names} over it are all {word} their ranges")]
@@ -176,7 +180,21 @@ def fig10(d, system, wls):
         if v is None or not h:
             continue
         rng = RANGES["fig10"]["ratio"][system][w]
-        if out_of(v / h, rng):
+        if not out_of(v / h, rng):
+            continue
+        # the ratios of a round share Deneb's latency: when another baseline measured so far is off on the same side,
+        # Deneb's is the odd value, even inside its own range -- measured again, once, and the baselines are kept
+        low, same = v / h < rng[0], [NAME[system]]
+        for o, per in RANGES["fig10"]["ratio"].items():
+            ov = mean_ms(os.path.join(e10, f"{o}_{w}.json")) if o != system else None
+            if ov is not None and (ov / h < per[w][0] if low else ov / h > per[w][1]):
+                same.append(NAME[o])
+        hstem, hrng = os.path.join(e10, f"hedices_{w}"), RANGES["fig10"]["hedices_ms"][w]
+        if len(same) >= SHARED_RATIOS and not glob.glob(glob.escape(hstem) + ".json.outlier*"):
+            bad.append((f"Fig 10 {rnd} {w} Deneb", h, hrng, " ms", [hstem], False,
+                        f"inside {hrng[0]:.1f}–{hrng[1]:.1f}, but the ratios of {', '.join(same)} to it are all "
+                        f"{'below' if low else 'above'} their ranges"))
+        else:
             bad.append((f"Fig 10 {rnd} {w} {NAME[system]}", v / h, rng, "×", [stem], False))
     return bad
 

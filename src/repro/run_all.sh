@@ -31,7 +31,7 @@ FIG9_TRIALS=${FIG9_TRIALS:-5}
 # Fig 12: rounds of each burst size (q instances of every workload per round); the P95 of a burst size is taken over
 # rounds x q samples
 FIG12_ROUNDS=${FIG12_ROUNDS:-4}
-WL="W1 W2 W3 W4"
+WL=${WL:-"W1 W2 W3 W4"}
 SYSTEMS=${SYSTEMS:-"hedices ray dask kubeedge knative"}
 # long runs and cold starts trip the stalled-sample check (>= 2 samples above 5x the median) without a
 # stall; every final measurement was taken with it off
@@ -164,12 +164,37 @@ step_fig10() {
       bash repro/registry_gc.sh || exit 1 ;; esac
     for w in $WL; do
       log "fig10 round $r $s $w"
-      run_guarded "$R/logs/fig10_r${r}_${s}_$w" $O --out "$R/fig10_r$r" --plan e10 --systems $s --workloads $w --warmup 60 --n ${FIG10_N:-200}
-      retest "fig10 $R/fig10_r$r $s $w" \
-        run_guarded "$R/logs/fig10_r${r}_${s}_$w" $O --out "$R/fig10_r$r" --plan e10 --systems $s --workloads $w --warmup 60 --n ${FIG10_N:-200}
+      e10_one $r $s $w
+      retest "fig10 $R/fig10_r$r $s $w" fig10_again $r $s $w
     done
   done; own "$R/fig10_r$r"; analyze "$R/fig10_r$r"; done
   sudo -E $PY testbed/k8s.py down > /dev/null 2>&1
+}
+
+e10_one() {  # e10_one ROUND SYSTEM W: the steady state of one system and workload, when its result file is missing
+  run_guarded "$R/logs/fig10_r${1}_${2}_$3" $O --out "$R/fig10_r$1" --plan e10 --systems $2 --workloads $3 --warmup 60 --n ${FIG10_N:-200}
+}
+
+# A retest of a baseline's steady state.  The ratios of a round share Deneb's latency, so the range check may have
+# set that aside instead (repro/rangechk.py): then Deneb's is measured first, on a testbed without the Kubernetes
+# cluster of the baseline whose turn it is.
+deneb_again() {  # deneb_again DIR SYSTEM TAG W...: true when Deneb's steady state of one of the W is missing
+  local d=$1 s=$2 tag=$3 w; shift 3
+  [ "$s" = hedices ] && return 1
+  for w in "$@"; do
+    [ -f "$d/e10/hedices_$w.json" ] && continue
+    case $s in kubeedge|knative) sudo -E $PY testbed/k8s.py down > "$R/logs/${tag}_${s}_down_again.log" 2>&1 ;; esac
+    return 0
+  done
+  return 1
+}
+fig10_again() {  # fig10_again ROUND SYSTEM W
+  if deneb_again "$R/fig10_r$1" $2 "fig10_r$1" $3; then log "fig10 round $1 hedices $3 (again)"; e10_one $1 hedices $3; fi
+  e10_one $1 $2 $3
+}
+bexp_again() {  # bexp_again ROUND SYSTEM
+  if deneb_again "$R/bexp_r$1" $2 "bexp_r$1" $WL; then log "bexp round $1 hedices (again)"; bexp_one $1 hedices; fi
+  bexp_one $1 $2
 }
 
 # Table 4 on its own setting (configs "t4"), apart from Fig 10-12: the steady state (all traffic per instance) and the
@@ -200,7 +225,7 @@ step_bexp() {
       bash repro/registry_gc.sh || exit 1 ;; esac
     log "bexp round $r $s"
     bexp_one $r $s
-    retest "fig10 $R/bexp_r$r $s" bexp_one $r $s  # a steady state set aside is measured again (the other phases are kept)
+    retest "fig10 $R/bexp_r$r $s" bexp_again $r $s  # a steady state set aside is measured again (the other phases are kept)
   done; own "$R/bexp_r$r"; analyze "$R/bexp_r$r"; done
   sudo -E $PY testbed/k8s.py down > /dev/null 2>&1
 }
