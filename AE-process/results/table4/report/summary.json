@@ -5,34 +5,34 @@
  "fig10": {
   "mean_latency_ms": {
    "hedices": [
-    23.446302043739706,
-    29.522668318240903,
-    127.25065161590466,
-    47.23418840265367
+    23.333391141495667,
+    29.271630930306856,
+    126.94052572449435,
+    46.50742319528945
    ],
    "ray": [
-    48.14961811673129,
-    54.816093687550165,
-    199.06071436707862,
-    68.38166558474768
+    42.70029464416439,
+    54.61923473601928,
+    194.71584585000528,
+    66.24740766885225
    ],
    "dask": [
-    49.94144284952199,
-    66.67958880017977,
-    246.18987048073905,
-    85.6487954876502
+    49.32144605583744,
+    63.63685750664444,
+    241.27425454964396,
+    83.86781250999775
    ],
    "kubeedge": [
-    42.392160986200906,
-    51.82097715121927,
-    215.01953358441824,
-    74.03297834214754
+    41.6577250813134,
+    51.367136306653265,
+    203.64889587333892,
+    74.13370218797354
    ],
    "knative": [
-    43.43061382911401,
-    59.732151641801465,
-    200.94870438275393,
-    73.98039965541102
+    45.71287639206275,
+    56.716308876348194,
+    205.11296804237645,
+    71.91034170420608
    ]
   },
   "normalized": {
@@ -43,35 +43,35 @@
     1.0
    ],
    "ray": [
-    2.0536124642132,
-    1.8567459111980553,
-    1.564319803783218,
-    1.4477154768029403
+    1.8300080937754042,
+    1.8659443631980333,
+    1.5339139706464369,
+    1.4244480368364547
    ],
    "dask": [
-    2.1300349520514956,
-    2.2585895042211024,
-    1.9346845564598159,
-    1.81327971082146
+    2.1137710226836726,
+    2.174011337398935,
+    1.9006873744425328,
+    1.8033209915292057
    ],
    "kubeedge": [
-    1.8080531807155427,
-    1.7552944941362605,
-    1.6897322791983536,
-    1.5673600170927946
+    1.7853266517797355,
+    1.7548436719823997,
+    1.6042859024810465,
+    1.5940186984060267
    ],
    "knative": [
-    1.852343868474143,
-    2.0232639881299384,
-    1.5791565845124362,
-    1.566246868153126
+    1.959118420244018,
+    1.9375862250854647,
+    1.6158194309636296,
+    1.5462121262286919
    ]
   },
   "avg_reduction_pct": {
-   "ray": 41.11194044029671,
-   "dask": 50.48507267837099,
-   "kubeedge": 41.18471785901143,
-   "knative": 42.35435443512527
+   "ray": 39.09198288733795,
+   "dask": 49.65686907656249,
+   "kubeedge": 40.48378941988949,
+   "knative": 42.695936094679936
   },
   "not_run": [],
   "paper_norm": {
@@ -101,105 +101,105 @@
  },
  "fig11_hedices_breakdown_ms": {
   "W1": {
-   "Pack": 1.517768362245988,
-   "Parse": 0.18146856949897483,
-   "Transfer": 0.2782850546362184,
-   "Control": 10.617588161286402,
-   "Execute": 7.249489459791221
+   "Pack": 1.5199511940591037,
+   "Parse": 0.17485724354628474,
+   "Transfer": 0.2720578074541427,
+   "Control": 10.89097481555375,
+   "Execute": 7.017007016693242
   },
   "W2": {
-   "Pack": 1.939555598073639,
-   "Parse": 0.22277430165559053,
-   "Transfer": 0.23249150724759446,
-   "Control": 5.518508186452984,
-   "Execute": 19.977164046722464
+   "Pack": 1.914024013094604,
+   "Parse": 0.22121220477856696,
+   "Transfer": 0.2347111129487981,
+   "Control": 5.544697398058407,
+   "Execute": 19.781048916629516
   },
   "W3": {
-   "Pack": 1.4358468435239047,
-   "Parse": 0.22833440074464306,
-   "Transfer": 0.6375169313557418,
-   "Control": 3.9164571095446146,
-   "Execute": 119.2650817046524
+   "Pack": 1.44244346418418,
+   "Parse": 0.2106560076936148,
+   "Transfer": 0.6288883240526527,
+   "Control": 3.0761595263279986,
+   "Execute": 119.9830173549708
   },
   "W4": {
-   "Pack": 1.6002983326325193,
-   "Parse": 0.3662410381366499,
-   "Transfer": 0.506939083240056,
-   "Control": 7.120978588685333,
-   "Execute": 39.78319475369062
+   "Pack": 1.5908954976475798,
+   "Parse": 0.3516064427094534,
+   "Transfer": 0.49959743772305015,
+   "Control": 6.824156406816119,
+   "Execute": 39.401436297921464
   }
  },
  "fig11_baseline_breakdown_ms": {
   "ray": {
    "W1": {
-    "Execute": 7.249489459791222,
-    "Overhead": 40.90012865694007
+    "Execute": 7.017007016693242,
+    "Overhead": 35.683287627471145
    },
    "W2": {
-    "Execute": 19.977164046722464,
-    "Overhead": 34.8389296408277
+    "Execute": 19.781048916629516,
+    "Overhead": 34.838185819389764
    },
    "W3": {
-    "Execute": 119.2650817046524,
-    "Overhead": 79.79563266242621
+    "Execute": 119.9830173549708,
+    "Overhead": 74.73282849503448
    },
    "W4": {
-    "Execute": 39.78319475369062,
-    "Overhead": 28.598470831057057
+    "Execute": 39.401436297921464,
+    "Overhead": 26.845971370930783
    }
   },
   "dask": {
    "W1": {
-    "Execute": 7.249489459791222,
-    "Overhead": 42.69195338973077
+    "Execute": 7.017007016693242,
+    "Overhead": 42.3044390391442
    },
    "W2": {
-    "Execute": 19.977164046722464,
-    "Overhead": 46.70242475345731
+    "Execute": 19.781048916629516,
+    "Overhead": 43.855808590014924
    },
    "W3": {
-    "Execute": 119.2650817046524,
-    "Overhead": 126.92478877608664
+    "Execute": 119.9830173549708,
+    "Overhead": 121.29123719467316
    },
    "W4": {
-    "Execute": 39.78319475369062,
-    "Overhead": 45.86560073395958
+    "Execute": 39.401436297921464,
+    "Overhead": 44.466376212076284
    }
   },
   "kubeedge": {
    "W1": {
-    "Execute": 7.249489459791222,
-    "Overhead": 35.142671526409686
+    "Execute": 7.017007016693242,
+    "Overhead": 34.64071806462016
    },
    "W2": {
-    "Execute": 19.977164046722464,
-    "Overhead": 31.843813104496803
+    "Execute": 19.781048916629516,
+    "Overhead": 31.58608739002375
    },
    "W3": {
-    "Execute": 119.2650817046524,
-    "Overhead": 95.75445187976584
+    "Execute": 119.9830173549708,
+    "Overhead": 83.66587851836812
    },
    "W4": {
-    "Execute": 39.78319475369062,
-    "Overhead": 34.24978358845692
+    "Execute": 39.401436297921464,
+    "Overhead": 34.732265890052076
    }
   },
   "knative": {
    "W1": {
-    "Execute": 7.249489459791222,
-    "Overhead": 36.18112436932279
+    "Execute": 7.017007016693242,
+    "Overhead": 38.69586937536951
    },
    "W2": {
-    "Execute": 19.977164046722464,
-    "Overhead": 39.754987595079
+    "Execute": 19.781048916629516,
+    "Overhead": 36.93525995971868
    },
    "W3": {
-    "Execute": 119.2650817046524,
-    "Overhead": 81.68362267810153
+    "Execute": 119.9830173549708,
+    "Overhead": 85.12995068740565
    },
    "W4": {
-    "Execute": 39.78319475369062,
-    "Overhead": 34.1972049017204
+    "Execute": 39.401436297921464,
+    "Overhead": 32.50890540628461
    }
   }
  },
@@ -208,76 +208,76 @@
   "measured": {
    "hedices": {
     "W1": {
-     "wire_kb_per_instance": 7.255611805105451,
-     "deploy_path_kb_per_instance": 1.182353515625
+     "wire_kb_per_instance": 7.225972346799947,
+     "deploy_path_kb_per_instance": 1.1820068359375
     },
     "W2": {
-     "wire_kb_per_instance": 13.823063420140572,
-     "deploy_path_kb_per_instance": 1.539609375
+     "wire_kb_per_instance": 13.314955391406059,
+     "deploy_path_kb_per_instance": 1.419921875
     },
     "W3": {
-     "wire_kb_per_instance": 27.00190289722785,
-     "deploy_path_kb_per_instance": 1.160947265625
+     "wire_kb_per_instance": 26.95560223957023,
+     "deploy_path_kb_per_instance": 1.16015625
     },
     "W4": {
-     "wire_kb_per_instance": 27.34692202453984,
-     "deploy_path_kb_per_instance": 1.6572265625
+     "wire_kb_per_instance": 27.348890681554945,
+     "deploy_path_kb_per_instance": 1.6574072265625
     }
    },
    "ray": {
     "W1": {
-     "wire_kb_per_instance": 26.610403590278803
+     "wire_kb_per_instance": 22.550905431056883
     },
     "W2": {
-     "wire_kb_per_instance": 42.590728496726555
+     "wire_kb_per_instance": 43.18079401261175
     },
     "W3": {
-     "wire_kb_per_instance": 61.05173269999313
+     "wire_kb_per_instance": 60.683653095703924
     },
     "W4": {
-     "wire_kb_per_instance": 59.98313307201612
+     "wire_kb_per_instance": 60.33402742365265
     }
    },
    "dask": {
     "W1": {
-     "wire_kb_per_instance": 5.654904558106766
+     "wire_kb_per_instance": 6.037924672166948
     },
     "W2": {
-     "wire_kb_per_instance": 8.807987028996502
+     "wire_kb_per_instance": 8.759205661893189
     },
     "W3": {
-     "wire_kb_per_instance": 9.934949356912993
+     "wire_kb_per_instance": 9.792105279766826
     },
     "W4": {
-     "wire_kb_per_instance": 19.084011034594656
+     "wire_kb_per_instance": 19.055771029953807
     }
    },
    "kubeedge": {
     "W1": {
-     "wire_kb_per_instance": 16.039552461329322
+     "wire_kb_per_instance": 15.154331040071098
     },
     "W2": {
-     "wire_kb_per_instance": 28.827006159610473
+     "wire_kb_per_instance": 28.939632856766107
     },
     "W3": {
-     "wire_kb_per_instance": 47.76193799390807
+     "wire_kb_per_instance": 48.3724461834646
     },
     "W4": {
-     "wire_kb_per_instance": 44.27410412441268
+     "wire_kb_per_instance": 44.5038405293231
     }
    },
    "knative": {
     "W1": {
-     "wire_kb_per_instance": 13.7695115687711
+     "wire_kb_per_instance": 13.716069163407006
     },
     "W2": {
-     "wire_kb_per_instance": 26.926230311623474
+     "wire_kb_per_instance": 26.897205914677183
     },
     "W3": {
-     "wire_kb_per_instance": 45.69816438715947
+     "wire_kb_per_instance": 47.03844805099105
     },
     "W4": {
-     "wire_kb_per_instance": 45.27871914706057
+     "wire_kb_per_instance": 42.312980962785055
     }
    }
   },
@@ -318,152 +318,152 @@
  "fig11_breakdown_ms": {
   "hedices": {
    "W1": {
-    "Pack": 1.517768362245988,
-    "Parse": 0.18146856949897483,
-    "Transfer": 0.2782850546362184,
-    "Control": 1.6522853358765133,
-    "Execute": 16.21479228520111
+    "Pack": 1.5199511940591037,
+    "Parse": 0.17485724354628474,
+    "Transfer": 0.2720578074541427,
+    "Control": 1.753420869645197,
+    "Execute": 16.154560962601796
    },
    "W2": {
-    "Pack": 1.939555598073639,
-    "Parse": 0.22277430165559053,
-    "Transfer": 0.23249150724759446,
-    "Control": 2.2184492531232536,
-    "Execute": 23.277222980052194
+    "Pack": 1.914024013094604,
+    "Parse": 0.22121220477856696,
+    "Transfer": 0.2347111129487981,
+    "Control": 2.191114471643232,
+    "Execute": 23.13463184304469
    },
    "W3": {
-    "Pack": 1.4358468435239047,
-    "Parse": 0.22833440074464306,
-    "Transfer": 0.6375169313557418,
-    "Control": 1.8469070101855323,
-    "Execute": 121.33463180401148
+    "Pack": 1.44244346418418,
+    "Parse": 0.2106560076936148,
+    "Transfer": 0.6288883240526527,
+    "Control": 1.7824560398003086,
+    "Execute": 121.27672084149849
    },
    "W4": {
-    "Pack": 1.6002983326325193,
-    "Parse": 0.3662410381366499,
-    "Transfer": 0.506939083240056,
-    "Control": 3.876937425811775,
-    "Execute": 43.02723591656418
+    "Pack": 1.5908954976475798,
+    "Parse": 0.3516064427094534,
+    "Transfer": 0.49959743772305015,
+    "Control": 3.9266463284729975,
+    "Execute": 42.29894637626459
    }
   },
   "ray": {
    "W1": {
-    "Pack": 1.517768362245988,
-    "Parse": 0.18146856949897483,
-    "Control": 1.6522853358765133,
-    "Transfer": 2.1799242621156396,
-    "Execute": 42.61817158699417
+    "Pack": 1.5199511940591037,
+    "Parse": 0.17485724354628474,
+    "Control": 1.753420869645197,
+    "Transfer": 1.8473701729121799,
+    "Execute": 37.40469516400162
    },
    "W2": {
-    "Pack": 1.939555598073639,
-    "Parse": 0.22277430165559053,
-    "Control": 2.2184492531232536,
-    "Transfer": 3.48903247845184,
-    "Execute": 46.94628205624584
+    "Pack": 1.914024013094604,
+    "Parse": 0.22121220477856696,
+    "Control": 2.191114471643232,
+    "Transfer": 3.537370645513154,
+    "Execute": 46.75551340098972
    },
    "W3": {
-    "Pack": 1.4358468435239047,
-    "Parse": 0.22833440074464306,
-    "Control": 1.8469070101855323,
-    "Transfer": 5.001357942783438,
-    "Execute": 190.5482681698411
+    "Pack": 1.44244346418418,
+    "Parse": 0.2106560076936148,
+    "Control": 1.7824560398003086,
+    "Transfer": 4.971204861600065,
+    "Execute": 186.30908547672712
    },
    "W4": {
-    "Pack": 1.6002983326325193,
-    "Parse": 0.3662410381366499,
-    "Control": 3.876937425811775,
-    "Transfer": 4.913818261259561,
-    "Execute": 57.62437052690717
+    "Pack": 1.5908954976475798,
+    "Parse": 0.3516064427094534,
+    "Control": 3.9266463284729975,
+    "Transfer": 4.942563526545626,
+    "Execute": 55.43569587347659
    }
   },
   "dask": {
    "W1": {
-    "Pack": 1.517768362245988,
-    "Parse": 0.18146856949897483,
-    "Control": 1.6522853358765133,
-    "Transfer": 0.4632497814001063,
-    "Execute": 46.126670800500406
+    "Pack": 1.5199511940591037,
+    "Parse": 0.17485724354628474,
+    "Control": 1.753420869645197,
+    "Transfer": 0.4946267891439164,
+    "Execute": 45.37858995944294
    },
    "W2": {
-    "Pack": 1.939555598073639,
-    "Parse": 0.22277430165559053,
-    "Control": 2.2184492531232536,
-    "Transfer": 0.7215502974153934,
-    "Execute": 61.5772593499119
+    "Pack": 1.914024013094604,
+    "Parse": 0.22121220477856696,
+    "Control": 2.191114471643232,
+    "Transfer": 0.7175541278222901,
+    "Execute": 58.59295268930575
    },
    "W3": {
-    "Pack": 1.4358468435239047,
-    "Parse": 0.22833440074464306,
-    "Control": 1.8469070101855323,
-    "Transfer": 0.8138710513183124,
-    "Execute": 241.86491117496666
+    "Pack": 1.44244346418418,
+    "Parse": 0.2106560076936148,
+    "Control": 1.7824560398003086,
+    "Transfer": 0.8021692645184983,
+    "Execute": 237.03652977344734
    },
    "W4": {
-    "Pack": 1.6002983326325193,
-    "Parse": 0.3662410381366499,
-    "Control": 3.876937425811775,
-    "Transfer": 1.5633621839539942,
-    "Execute": 78.24195650711526
+    "Pack": 1.5908954976475798,
+    "Parse": 0.3516064427094534,
+    "Control": 3.9266463284729975,
+    "Transfer": 1.5610487627738157,
+    "Execute": 76.4376154783939
    }
   },
   "kubeedge": {
    "W1": {
-    "Pack": 1.517768362245988,
-    "Parse": 0.18146856949897483,
-    "Control": 1.6522853358765133,
-    "Transfer": 1.313960137632098,
-    "Execute": 37.72667858094733
+    "Pack": 1.5199511940591037,
+    "Parse": 0.17485724354628474,
+    "Control": 1.753420869645197,
+    "Transfer": 1.2414427988026244,
+    "Execute": 36.96805297526019
    },
    "W2": {
-    "Pack": 1.939555598073639,
-    "Parse": 0.22277430165559053,
-    "Control": 2.2184492531232536,
-    "Transfer": 2.36150834459529,
-    "Execute": 45.07868965377149
+    "Pack": 1.914024013094604,
+    "Parse": 0.22121220477856696,
+    "Control": 2.191114471643232,
+    "Transfer": 2.3707347236262795,
+    "Execute": 44.670050893510584
    },
    "W3": {
-    "Pack": 1.4358468435239047,
-    "Parse": 0.22833440074464306,
-    "Control": 1.8469070101855323,
-    "Transfer": 3.912657960460949,
-    "Execute": 207.5957873695032
+    "Pack": 1.44244346418418,
+    "Parse": 0.2106560076936148,
+    "Control": 1.7824560398003086,
+    "Transfer": 3.96267079134942,
+    "Execute": 196.2506695703114
    },
    "W4": {
-    "Pack": 1.6002983326325193,
-    "Parse": 0.3662410381366499,
-    "Control": 3.876937425811775,
-    "Transfer": 3.626934609871887,
-    "Execute": 64.56256693569472
+    "Pack": 1.5908954976475798,
+    "Parse": 0.3516064427094534,
+    "Control": 3.9266463284729975,
+    "Transfer": 3.645754616162148,
+    "Execute": 64.61879930298136
    }
   },
   "knative": {
    "W1": {
-    "Pack": 1.517768362245988,
-    "Parse": 0.18146856949897483,
-    "Control": 1.6522853358765133,
-    "Transfer": 1.1279983877137283,
-    "Execute": 38.9510931737788
+    "Pack": 1.5199511940591037,
+    "Parse": 0.17485724354628474,
+    "Control": 1.753420869645197,
+    "Transfer": 1.1236203858663019,
+    "Execute": 41.141026698945865
    },
    "W2": {
-    "Pack": 1.939555598073639,
-    "Parse": 0.22277430165559053,
-    "Control": 2.2184492531232536,
-    "Transfer": 2.205796787128195,
-    "Execute": 53.14557570182079
+    "Pack": 1.914024013094604,
+    "Parse": 0.22121220477856696,
+    "Control": 2.191114471643232,
+    "Transfer": 2.2034191085303547,
+    "Execute": 50.186539078301436
    },
    "W3": {
-    "Pack": 1.4358468435239047,
-    "Parse": 0.22833440074464306,
-    "Control": 1.8469070101855323,
-    "Transfer": 3.743593626596104,
-    "Execute": 193.69402250170376
+    "Pack": 1.44244346418418,
+    "Parse": 0.2106560076936148,
+    "Control": 1.7824560398003086,
+    "Transfer": 3.853389664337187,
+    "Execute": 197.82402286636116
    },
    "W4": {
-    "Pack": 1.6002983326325193,
-    "Parse": 0.3662410381366499,
-    "Control": 3.876937425811775,
-    "Transfer": 3.7092326725272016,
-    "Execute": 64.42769018630287
+    "Pack": 1.5908954976475798,
+    "Parse": 0.3516064427094534,
+    "Control": 3.9266463284729975,
+    "Transfer": 3.4662794004713517,
+    "Execute": 62.574914034904694
    }
   }
  },
@@ -472,192 +472,192 @@
  "table3_session": {
   "dask": {
    "W1": {
-    "deploy_session_kb_per_instance": 7.460498046875,
-    "deploy_net_kb_per_instance": 6.799540912941624,
-    "payload_kb": 1813.8857421875,
+    "deploy_session_kb_per_instance": 7.828701171875,
+    "deploy_net_kb_per_instance": 7.171846155876344,
+    "payload_kb": 1887.5263671875,
     "app_data_kb": 321.7861328125,
-    "background_kb": 132.19142678667518,
+    "background_kb": 131.37100319973118,
     "instances": 200,
-    "session_s": 25.378884077072144
+    "session_s": 25.374449253082275
    },
    "W2": {
-    "deploy_session_kb_per_instance": 7.91810546875,
-    "deploy_net_kb_per_instance": 7.198782363626111,
-    "payload_kb": 1696.67578125,
-    "app_data_kb": 113.0546875,
-    "background_kb": 143.86462102477782,
+    "deploy_session_kb_per_instance": 8.2294873046875,
+    "deploy_net_kb_per_instance": 7.517451372067975,
+    "payload_kb": 1759.0986328125,
+    "app_data_kb": 113.201171875,
+    "background_kb": 142.4071865239051,
     "instances": 200,
-    "session_s": 27.978278636932373
+    "session_s": 27.339069366455078
    },
    "W3": {
-    "deploy_session_kb_per_instance": 7.2386181640625,
-    "deploy_net_kb_per_instance": 6.212803144470697,
-    "payload_kb": 2052.8017578125,
+    "deploy_session_kb_per_instance": 6.8972119140625,
+    "deploy_net_kb_per_instance": 6.004358750915426,
+    "payload_kb": 1984.5205078125,
     "app_data_kb": 605.078125,
-    "background_kb": 205.16300391836063,
+    "background_kb": 178.57063262941477,
     "instances": 200,
-    "session_s": 46.82304310798645
+    "session_s": 34.507521867752075
    },
    "W4": {
-    "deploy_session_kb_per_instance": 7.6953466796875,
-    "deploy_net_kb_per_instance": 6.89766910949642,
-    "payload_kb": 3701.91796875,
-    "app_data_kb": 2162.8486328125,
-    "background_kb": 159.53551403821606,
+    "deploy_session_kb_per_instance": 7.4181787109375,
+    "deploy_net_kb_per_instance": 6.632740030178786,
+    "payload_kb": 3646.169921875,
+    "app_data_kb": 2162.5341796875,
+    "background_kb": 157.0877361517428,
     "instances": 200,
-    "session_s": 30.612587451934814
+    "session_s": 29.993192434310913
    }
   },
   "hedices": {
    "W1": {
-    "deploy_session_kb_per_instance": 2.732412109375,
-    "deploy_net_kb_per_instance": 2.732412109375,
-    "payload_kb": 1595.1025390625,
-    "app_data_kb": 1048.6201171875,
+    "deploy_session_kb_per_instance": 2.7333837890625,
+    "deploy_net_kb_per_instance": 2.7333837890625,
+    "payload_kb": 1589.1005859375,
+    "app_data_kb": 1042.423828125,
     "background_kb": 0.0,
     "instances": 200,
-    "session_s": 35.25427579879761
+    "session_s": 33.96293044090271
    },
    "W2": {
-    "deploy_session_kb_per_instance": 3.664892578125,
-    "deploy_net_kb_per_instance": 3.664892578125,
-    "payload_kb": 2789.1650390625,
-    "app_data_kb": 2056.1865234375,
+    "deploy_session_kb_per_instance": 3.4945751953125,
+    "deploy_net_kb_per_instance": 3.4945751953125,
+    "payload_kb": 2580.01953125,
+    "app_data_kb": 1881.1044921875,
     "background_kb": 0.0,
     "instances": 200,
-    "session_s": 34.5993549823761
+    "session_s": 37.20726156234741
    },
    "W3": {
-    "deploy_session_kb_per_instance": 2.4911767578125,
-    "deploy_net_kb_per_instance": 2.4911767578125,
-    "payload_kb": 5075.638671875,
-    "app_data_kb": 4577.4033203125,
+    "deploy_session_kb_per_instance": 2.68572265625,
+    "deploy_net_kb_per_instance": 2.68572265625,
+    "payload_kb": 5206.6875,
+    "app_data_kb": 4669.54296875,
     "background_kb": 0.0,
     "instances": 200,
-    "session_s": 45.73050236701965
+    "session_s": 43.900392055511475
    },
    "W4": {
-    "deploy_session_kb_per_instance": 4.1098095703125,
-    "deploy_net_kb_per_instance": 4.1098095703125,
-    "payload_kb": 5297.1552734375,
-    "app_data_kb": 4475.193359375,
+    "deploy_session_kb_per_instance": 4.4454296875,
+    "deploy_net_kb_per_instance": 4.4454296875,
+    "payload_kb": 5374.69921875,
+    "app_data_kb": 4485.61328125,
     "background_kb": 0.0,
     "instances": 200,
-    "session_s": 39.23499345779419
+    "session_s": 38.56491470336914
    }
   },
   "knative": {
    "W1": {
-    "deploy_session_kb_per_instance": 108.7548291015625,
-    "deploy_net_kb_per_instance": 94.44799135510961,
-    "payload_kb": 23351.267578125,
+    "deploy_session_kb_per_instance": 82.0324267578125,
+    "deploy_net_kb_per_instance": 71.02472953864468,
+    "payload_kb": 18006.787109375,
     "app_data_kb": 1600.3017578125,
-    "background_kb": 2861.367549290578,
+    "background_kb": 2201.539443833565,
     "instances": 200,
-    "session_s": 45.58417081832886
+    "session_s": 34.526419162750244
    },
    "W2": {
-    "deploy_session_kb_per_instance": 122.910146484375,
-    "deploy_net_kb_per_instance": 117.43612480983646,
-    "payload_kb": 28510.5302734375,
+    "deploy_session_kb_per_instance": 88.315986328125,
+    "deploy_net_kb_per_instance": 82.62603889304681,
+    "payload_kb": 21591.6982421875,
     "app_data_kb": 3928.5009765625,
-    "background_kb": 1094.8043349077102,
+    "background_kb": 1137.989487015639,
     "instances": 200,
-    "session_s": 35.81530523300171
+    "session_s": 35.939369916915894
    },
    "W3": {
-    "deploy_session_kb_per_instance": 129.1338916015625,
-    "deploy_net_kb_per_instance": 126.25013360017581,
-    "payload_kb": 33476.1962890625,
+    "deploy_session_kb_per_instance": 99.7356884765625,
+    "deploy_net_kb_per_instance": 80.35208618202583,
+    "payload_kb": 27596.5556640625,
     "app_data_kb": 7649.41796875,
-    "background_kb": 576.751600277336,
+    "background_kb": 3876.7204589073344,
     "instances": 200,
-    "session_s": 77.93725156784058
+    "session_s": 62.00720191001892
    },
    "W4": {
-    "deploy_session_kb_per_instance": 150.6509619140625,
-    "deploy_net_kb_per_instance": 135.3175158269355,
-    "payload_kb": 36694.4541015625,
+    "deploy_session_kb_per_instance": 112.6109814453125,
+    "deploy_net_kb_per_instance": 102.99889219078841,
+    "payload_kb": 29086.4580078125,
     "app_data_kb": 6564.26171875,
-    "background_kb": 3066.6892174253976,
+    "background_kb": 1922.417850904817,
     "instances": 200,
-    "session_s": 55.396581411361694
+    "session_s": 40.15800499916077
    }
   },
   "kubeedge": {
    "W1": {
-    "deploy_session_kb_per_instance": 14.0057421875,
-    "deploy_net_kb_per_instance": 8.257084962540361,
-    "payload_kb": 4401.4501953125,
+    "deploy_session_kb_per_instance": 14.736220703125,
+    "deploy_net_kb_per_instance": -2.4212379687827412,
+    "payload_kb": 4547.5458984375,
     "app_data_kb": 1600.3017578125,
-    "background_kb": 1149.731444991928,
+    "background_kb": 3431.491734381548,
     "instances": 200,
-    "session_s": 62.90415954589844
+    "session_s": 49.73535108566284
    },
    "W2": {
-    "deploy_session_kb_per_instance": 17.4393359375,
-    "deploy_net_kb_per_instance": 0.024952421307982604,
-    "payload_kb": 7416.3681640625,
+    "deploy_session_kb_per_instance": 16.8312939453125,
+    "deploy_net_kb_per_instance": 16.406648028348965,
+    "payload_kb": 7294.759765625,
     "app_data_kb": 3928.5009765625,
-    "background_kb": 3482.8767032384035,
+    "background_kb": 84.92918339270702,
     "instances": 200,
-    "session_s": 42.281651735305786
+    "session_s": 37.117109298706055
    },
    "W3": {
-    "deploy_session_kb_per_instance": 12.7210205078125,
-    "deploy_net_kb_per_instance": 11.509903070569807,
-    "payload_kb": 10193.6220703125,
+    "deploy_session_kb_per_instance": 14.008974609375,
+    "deploy_net_kb_per_instance": 9.572666786839454,
+    "payload_kb": 10451.212890625,
     "app_data_kb": 7649.41796875,
-    "background_kb": 242.22348744853863,
+    "background_kb": 887.261564507109,
     "instances": 200,
-    "session_s": 46.92614245414734
+    "session_s": 67.15178680419922
    },
    "W4": {
-    "deploy_session_kb_per_instance": 19.3420166015625,
-    "deploy_net_kb_per_instance": 14.760313636364577,
-    "payload_kb": 10432.6650390625,
+    "deploy_session_kb_per_instance": 18.777900390625,
+    "deploy_net_kb_per_instance": 18.177748607814507,
+    "payload_kb": 10319.841796875,
     "app_data_kb": 6564.26171875,
-    "background_kb": 916.3405930395849,
+    "background_kb": 120.03035656209863,
     "instances": 200,
-    "session_s": 66.00599026679993
+    "session_s": 39.852776288986206
    }
   },
   "ray": {
    "W1": {
-    "deploy_session_kb_per_instance": 27.0507666015625,
-    "deploy_net_kb_per_instance": 25.442567879767576,
-    "payload_kb": 6859.486328125,
-    "app_data_kb": 1449.3330078125,
-    "background_kb": 321.63974435898484,
+    "deploy_session_kb_per_instance": 24.2893115234375,
+    "deploy_net_kb_per_instance": 22.723164317736337,
+    "payload_kb": 5843.78515625,
+    "app_data_kb": 985.9228515625,
+    "background_kb": 313.22944114023244,
     "instances": 200,
-    "session_s": 35.44460391998291
+    "session_s": 34.02553200721741
    },
    "W2": {
-    "deploy_session_kb_per_instance": 48.680087890625,
-    "deploy_net_kb_per_instance": 47.01296007664833,
-    "payload_kb": 13562.4541015625,
-    "app_data_kb": 3826.4365234375,
-    "background_kb": 333.4255627953332,
+    "deploy_session_kb_per_instance": 29.8104150390625,
+    "deploy_net_kb_per_instance": 28.322332818290896,
+    "payload_kb": 8665.7275390625,
+    "app_data_kb": 2703.64453125,
+    "background_kb": 297.6164441543209,
     "instances": 200,
-    "session_s": 37.24298048019409
+    "session_s": 33.277931451797485
    },
    "W3": {
-    "deploy_session_kb_per_instance": 31.4868017578125,
-    "deploy_net_kb_per_instance": 29.340812228811863,
-    "payload_kb": 10565.3974609375,
-    "app_data_kb": 4268.037109375,
-    "background_kb": 429.19790580012676,
+    "deploy_session_kb_per_instance": 34.8885888671875,
+    "deploy_net_kb_per_instance": 32.78645335804703,
+    "payload_kb": 11024.0087890625,
+    "app_data_kb": 4046.291015625,
+    "background_kb": 420.42710182809515,
     "instances": 200,
-    "session_s": 46.696444511413574
+    "session_s": 46.5054874420166
    },
    "W4": {
-    "deploy_session_kb_per_instance": 28.205634765625,
-    "deploy_net_kb_per_instance": 26.454408295658485,
-    "payload_kb": 10767.775390625,
-    "app_data_kb": 5126.6484375,
-    "background_kb": 350.24529399330237,
+    "deploy_session_kb_per_instance": 39.18380859375,
+    "deploy_net_kb_per_instance": 37.376565109094344,
+    "payload_kb": 13584.009765625,
+    "app_data_kb": 5747.248046875,
+    "background_kb": 361.44869693113077,
     "instances": 200,
-    "session_s": 38.51518225669861
+    "session_s": 39.91705584526062
    }
   }
  }

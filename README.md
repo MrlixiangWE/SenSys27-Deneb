@@ -219,12 +219,11 @@ Each command below is run in `/opt/hedices/AE-process`. Times are for one round 
 
 ## Reference Output
 
-`AE-process/results/` holds the output of one full evaluation on the final code (`ROUNDS=3`), as a reference for the
-files a job writes and their format: `summary.txt` (all items against the paper), `<step>/report/*.png` (plots) and
-`<step>/report/summary.json`; `one_round/summary_run{1,2,3}.txt` are three independent one-round runs
-(`run_all.sh`). Fig 6 in `fig6_r{1,2,3}/`, Fig 7 in `fig7/`, Fig 8 in `fig8/`, Fig 9 in `fig9/`,
-Fig 10 in `fig10_r{1,2,3}/`, Fig 11 and Fig 12 in `bexp_r{1,2,3}/`, Table 4 in `table4/` (one run of `6-Traffic`),
-Fig 13 in `fig13/` (one run of `5-Recovery`, 10 failures per system).
+`AE-process/results/` holds the output of one full evaluation on the final code (`run_all.sh`, one round, `FIG13_TRIALS=5`),
+as a reference for the files a job writes and their format: `summary.txt` (all items against the paper),
+`<step>/report/*.png` (plots) and `<step>/report/summary.json`. Fig 6 in `fig6_r1/`, Fig 7 in `fig7/`,
+Fig 8 in `fig8/`, Fig 9 in `fig9/`, Fig 10, Fig 11 and Fig 12 in `bexp_r1/`, Table 4 in `table4/`, Fig 13 in `fig13/`
+(5 failures per system, as in the runs started from the web page).
 
 ## Variance
 
