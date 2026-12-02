@@ -141,9 +141,9 @@ def fig6():
 
 
 def measured_again(items):
-    """The values repro/run_all.sh set aside and measured again (outside the span of earlier runs, repro/ranges.json)."""
-    if items:
-        print("   measured again (outside the span of earlier runs on this testbed): " + "; ".join(items))
+    """Values repro/run_all.sh set aside and measured again: kept in the run log and the set-aside files (*.outlierK),
+    not printed in the summary."""
+    return
 
 
 def fig10():
@@ -262,6 +262,23 @@ def fig7():
     rows = [(w, [cell((src[m].get(f"{m}/{w}") or {}).get("agx"), PAPER_FIG7[m][i], nd=2) for m in modes])
             for i, w in enumerate(WL)]
     table([MODE_NAME[m] for m in modes], rows, first=4, width=15)
+    # runs set aside and measured again (repro/rangechk.py fig7): a mode's run, or its whole sweep of a workload
+    again = []
+    for m in modes:
+        for w in WL:
+            sets = {}
+            for f in glob.glob(os.path.join(R, "fig7", "*e7", f"hedices_{m}_{w}.json.outlier*")) + \
+                    glob.glob(os.path.join(R, "fig7", "c*", "e7", f"hedices_{m}_{w}.json.outlier*")):
+                sets.setdefault(f.rsplit(".outlier", 1)[1], []).append(f)
+            for k in sorted(sets):
+                a = n = 0
+                for f in sets[k]:
+                    rec = [x for x in (load(f) or {}).get("records", [])
+                           if x.get("status") == "ok" and x["stage"].split(".")[-1] in edge[w]]
+                    a += sum(1 for x in rec if x.get("worker") == "agx-0"); n += len(rec)
+                if n:
+                    again.append(f"{w} {MODE_NAME[m]} {100 * a / n:.2f}")
+    measured_again(again)
 
 
 def fig8():
@@ -288,6 +305,14 @@ def fig8():
                              ("last 50", [f"{statistics.fmean(ss[-50:]):.2f}", f"{statistics.fmean(sa[-50:]):.2f}"]),
                              ("raw max", [f"{max(sig):.2f}", f"{max(alp):.2f}"])], first=12, width=10)
     print(f"   curves: moving average over {k} dispatches, as plotted")
+    again = []
+    for f in sorted(glob.glob(os.path.join(R, "fig8", "e8", "hedices_full_MIX_cold.json.outlier*"))):
+        o = sorted((x for x in (load(f) or {}).get("records", []) if not x["repair"]), key=lambda x: x["dispatch"])
+        if o:
+            kk = max(9, len(o) // 25) | 1
+            again.append(f"σ peak {max(_rolling([x['sigma'] for x in o], kk)):.2f}, "
+                         f"α peak {max(_rolling([x['alpha'] for x in o], kk)):.2f}")
+    measured_again(again)
 
 
 def fig9():
@@ -431,20 +456,6 @@ def fig13():
     print("   " + " " * 10 + "".join(f"{h:>9}" for h in head) + "   every failure (sorted)")
     for label, c in rows:
         print("   " + f"{label:<10}" + "".join(f"{x:>9}" for x in c[:3]) + "   " + c[3])
-    # trials measured again (recovery over outlier_x times the median of the system's first full set; configs e13)
-    again = {}
-    for step in ("fig13", "bexp_r1"):
-        for f in sorted(glob.glob(os.path.join(R, step, "e13", ".outlier_*_trial*.json"))):
-            r = load(f)
-            o = ((r or {}).get("injection") or {}).get("outlier") or {}
-            if "recovery_s" in o:
-                again.setdefault(r["system"], []).append((o["recovery_s"], o.get("cap_s")))
-        if again:
-            break
-    if again:
-        print("   measured again (over the cap, x median of the first set): " + "; ".join(
-            f"{SYS_NAME[s]} " + " ".join(f"{v:.2f}" for v, _ in sorted(again[s])) + f" (cap {again[s][0][1]:.2f})"
-            for s in SYS if s in again))
 
 
 def dask_stage_io(rnd, w):

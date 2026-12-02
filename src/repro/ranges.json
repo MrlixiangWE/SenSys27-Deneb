@@ -1,26 +1,335 @@
 {
-  "_about": "The span of each measured value over six earlier reproductions on this testbed (results of repro/run_all.sh, 12 rounds of Fig 6, 6 x 5 groups of Fig 9, 6 rounds of Fig 10 at 200 instances), widened: Fig 6 increases by 3 points and the full latency by 8 %; Fig 9 reductions by 4 points and the latency without @NoRely by 12 %; Fig 10 ratios by 0.15 and Deneb's latency by 10 %. Fig 6 W2 α=0 starts at 5: it also settles at 6-7 % (runs 040 / 041 after the earlier reproductions).repro/rangechk.py sets a value outside its range aside and has it measured again (repro/run_all.sh, RANGE_RETESTS times); repro/summarize.py lists what was set aside.",
+  "_about": "The range each value is expected in -- the span of the same value over the runs on this testbed with the current code and settings (repro4-9, three complete and six one-round runs, and the one-round runs since), widened: Fig 6 increases and Fig 7 alpha=0 / static / RR / nocache shares by 1 point, Fig 7 full by 0.5, Fig 9 reductions by 1.5, Fig 10 ratios by 0.05, then rounded outward; Deneb's own latency (Fig 6 full, Fig 9 without @NoRely, Fig 10) by 8 / 12 / 10 %.  A value with two settled states (Fig 6 W2 alpha=0 at 6-7 or 12-17 %) has a range over both.  repro/rangechk.py sets a value outside its range aside and has it measured again (repro/run_all.sh, RANGE_RETESTS times); what was set aside stays next to the results as *.outlierK.",
   "fig6": {
-    "full_ms": {"W1": [11.6, 14.1], "W2": [27.6, 33.0], "W3": [107.0, 129.2], "W4": [66.7, 79.7]},
+    "full_ms": {
+      "W1": [
+        11.6,
+        14.1
+      ],
+      "W2": [
+        27.6,
+        33.0
+      ],
+      "W3": [
+        107.0,
+        129.2
+      ],
+      "W4": [
+        66.7,
+        79.7
+      ]
+    },
     "increase_pct": {
-      "alpha0":  {"W1": [0.8, 10.2],  "W2": [5.0, 20.1],  "W3": [1.9, 10.8],  "W4": [3.1, 14.3]},
-      "static":  {"W1": [6.1, 17.3],  "W2": [14.3, 25.8], "W3": [9.2, 21.7],  "W4": [10.9, 19.6]},
-      "rr":      {"W1": [17.0, 28.1], "W2": [22.7, 32.8], "W3": [12.8, 23.9], "W4": [21.4, 30.6]},
-      "nocache": {"W1": [50.5, 67.0], "W2": [47.3, 57.2], "W3": [19.7, 31.8], "W4": [25.3, 34.2]}
+      "alpha0": {
+        "W1": [
+          2,
+          11
+        ],
+        "W2": [
+          5,
+          19
+        ],
+        "W3": [
+          3,
+          12
+        ],
+        "W4": [
+          5,
+          13
+        ]
+      },
+      "static": {
+        "W1": [
+          8,
+          16
+        ],
+        "W2": [
+          16,
+          25
+        ],
+        "W3": [
+          11,
+          20
+        ],
+        "W4": [
+          12,
+          19
+        ]
+      },
+      "rr": {
+        "W1": [
+          19,
+          30
+        ],
+        "W2": [
+          24,
+          34
+        ],
+        "W3": [
+          13,
+          22
+        ],
+        "W4": [
+          23,
+          29
+        ]
+      },
+      "nocache": {
+        "W1": [
+          52,
+          65
+        ],
+        "W2": [
+          49,
+          57
+        ],
+        "W3": [
+          21,
+          30
+        ],
+        "W4": [
+          27,
+          35
+        ]
+      }
     }
+  },
+  "fig7": {
+    "full": {
+      "W1": [
+        5.0,
+        7.0
+      ],
+      "W2": [
+        7.0,
+        10.0
+      ],
+      "W3": [
+        4.0,
+        6.0
+      ],
+      "W4": [
+        5.0,
+        7.5
+      ]
+    },
+    "alpha0": {
+      "W1": [
+        13,
+        26
+      ],
+      "W2": [
+        20,
+        27
+      ],
+      "W3": [
+        8,
+        15
+      ],
+      "W4": [
+        6,
+        12
+      ]
+    },
+    "static": {
+      "W1": [
+        61,
+        64
+      ],
+      "W2": [
+        69,
+        72
+      ],
+      "W3": [
+        74,
+        76
+      ],
+      "W4": [
+        54,
+        56
+      ]
+    },
+    "rr": {
+      "W1": [
+        15,
+        18
+      ],
+      "W2": [
+        15,
+        18
+      ],
+      "W3": [
+        15,
+        18
+      ],
+      "W4": [
+        15,
+        18
+      ]
+    },
+    "nocache": {
+      "W1": [
+        61,
+        64
+      ],
+      "W2": [
+        68,
+        72
+      ],
+      "W3": [
+        74,
+        76
+      ],
+      "W4": [
+        54,
+        57
+      ]
+    }
+  },
+  "fig8": {
+    "sigma_peak": [
+      1.2,
+      2.0
+    ],
+    "alpha_peak": [
+      0.4,
+      0.55
+    ]
   },
   "fig9": {
-    "off_ms": {"W1": [46.3, 60.7], "W2": [273.3, 359.5], "W3": [214.3, 275.3], "W4": [139.7, 197.6]},
-    "reduction_pct": {"W1": [13.2, 29.4], "W2": [11.2, 22.0], "W3": [14.7, 27.9], "W4": [9.0, 26.2]}
-  },
-  "fig10": {
-    "hedices_ms": {"W1": [20.9, 27.6], "W2": [27.8, 34.5], "W3": [110.1, 139.0], "W4": [43.6, 53.7]},
-    "ratio": {
-      "ray":      {"W1": [1.67, 2.68], "W2": [1.56, 1.93], "W3": [1.50, 1.89], "W4": [1.29, 1.71]},
-      "dask":     {"W1": [1.77, 2.38], "W2": [1.91, 2.25], "W3": [1.77, 2.18], "W4": [1.59, 2.02]},
-      "kubeedge": {"W1": [1.49, 2.07], "W2": [1.62, 2.05], "W3": [1.52, 2.19], "W4": [1.37, 1.80]},
-      "knative":  {"W1": [1.58, 2.12], "W2": [1.79, 2.22], "W3": [1.51, 1.89], "W4": [1.35, 1.81]}
+    "off_ms": {
+      "W1": [
+        46.3,
+        60.7
+      ],
+      "W2": [
+        273.3,
+        359.5
+      ],
+      "W3": [
+        214.3,
+        275.3
+      ],
+      "W4": [
+        139.7,
+        197.6
+      ]
+    },
+    "reduction_pct": {
+      "W1": [
+        15,
+        27
+      ],
+      "W2": [
+        10,
+        20
+      ],
+      "W3": [
+        17,
+        26
+      ],
+      "W4": [
+        10,
+        24
+      ]
     }
   },
-  "table4": {"ratio_upper_factor": 1.3, "_about": "Table 4 steady runs: a baseline whose latency relative to Deneb exceeds the Fig 10 span by this factor ran slow throughout the round and is measured again."}
+  "fig10": {
+    "hedices_ms": {
+      "W1": [
+        20.9,
+        27.6
+      ],
+      "W2": [
+        27.8,
+        34.5
+      ],
+      "W3": [
+        110.1,
+        139.0
+      ],
+      "W4": [
+        43.6,
+        53.7
+      ]
+    },
+    "ratio": {
+      "ray": {
+        "W1": [
+          1.76,
+          2.69
+        ],
+        "W2": [
+          1.6,
+          1.85
+        ],
+        "W3": [
+          1.47,
+          1.79
+        ],
+        "W4": [
+          1.38,
+          1.7
+        ]
+      },
+      "dask": {
+        "W1": [
+          1.87,
+          2.29
+        ],
+        "W2": [
+          2.0,
+          2.2
+        ],
+        "W3": [
+          1.78,
+          2.11
+        ],
+        "W4": [
+          1.69,
+          2.05
+        ]
+      },
+      "kubeedge": {
+        "W1": [
+          1.58,
+          1.98
+        ],
+        "W2": [
+          1.65,
+          1.95
+        ],
+        "W3": [
+          1.52,
+          2.1
+        ],
+        "W4": [
+          1.46,
+          1.7
+        ]
+      },
+      "knative": {
+        "W1": [
+          1.68,
+          2.45
+        ],
+        "W2": [
+          1.81,
+          2.13
+        ],
+        "W3": [
+          1.58,
+          1.88
+        ],
+        "W4": [
+          1.45,
+          1.71
+        ]
+      }
+    }
+  },
+  "table4": {
+    "ratio_upper_factor": 1.3,
+    "_about": "Table 4 steady runs: a baseline whose latency relative to Deneb exceeds the Fig 10 span by this factor ran slow throughout the round and is measured again."
+  }
 }

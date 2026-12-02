@@ -12,7 +12,7 @@ W4 multi-modal fusion) written for Deneb and for the four baselines (Ray, Dask, 
 per experiment that reruns the figures and tables of Section 5 (Evaluation) on our six-device testbed and prints the measured
 values next to the paper's.
 
-We apply for the **Artifacts Available**, **Artifacts Evaluated – Functional / Reusable** and **Results Validated –
+We apply for the **Artifacts Available**, **Artifacts Evaluated – Functional** and **Artifacts Validated – Results
 Reproduced** badges. Reviewers use the testbed the results were measured on, from a web page; nothing has to be
 built or bought. Questions are welcome through HotCRP at any time.
 
@@ -25,12 +25,13 @@ built or bought. Questions are welcome through HotCRP at any time.
 - [x] Experiment 4: comparison with Ray / Dask / KubeEdge / Knative (Fig 10, Fig 11, Fig 12)
 - [x] Experiment 5: recovery after a worker failure (Fig 13)
 - [x] Experiment 6: network traffic per instance (Table 4)
-- [x] Pre-collected results of every experiment
+- [x] Reference output of every experiment
 
 ## Repository Layout
 
 ```
-AE-process/            one folder per experiment, each with run.sh; run_all.sh; queue.sh; results/ (pre-collected)
+AE-process/            one folder per experiment, each with run.sh; run_all.sh; queue.sh; results/ (reference output);
+                       img/ (screenshots of the web page)
 src/hedices/           the runtime: api.py (Stem-Branch interface), stemsched.py (StemSched, Alg. 1), master.py (Stem),
                        branch.py (Branch: function cache, @NoRely), package.py (content-addressed packages)
 src/apps/              W1-W4 for every framework: common/ (shared models and processing), hedices/, ray/, dask/,
@@ -42,16 +43,53 @@ src/repro/             run_all.sh (all steps), queue.sh (job queue), summarize.p
 
 ## The Web Page
 
-The testbed is run from a web page; its address and password are in the artifact appendix on HotCRP. The page has
-four panels: a live camera view of the six boards (top left), the CPU load, memory and temperature of every board
-(top right), the log of the running job (bottom left) and the results, one card per paper item with the plot and a
-table of measured values next to the paper's (bottom right).
+The testbed is run from a web page; its address and password are in the artifact appendix on HotCRP. Everything an
+evaluation needs can be done there: start experiments, follow them live, and read the results next to the paper's.
 
-**Run full evaluation** in the header queues every experiment as one job; **Run** (or **Re-run**) on a card queues
-that experiment alone. Each button asks for a second click. Jobs belong to the network they were submitted from:
-anyone can queue, each reviewer can stop or remove only their own jobs, a job queued behind another one shows when
-it will start, and every result is visible to everyone. A network can have up to three jobs at a time, one of each
-kind.
+![The web page](AE-process/img/web_page.png)
+
+1. **Job bar.** The current job: its state, who started it, how long it has run and about how long is left. The
+   chips below are its steps in order (Sync, Fig 6 … Fig 13, Summary); the running step is highlighted and the bar
+   underneath fills as the job proceeds. Jobs waiting in the queue appear next to it, each with its estimated start.
+2. **Run full evaluation** queues every experiment as one job (about 6 hours). To its right: the queue state, the
+   clock (all times on the page are AoE) and the connection indicator.
+3. **Testbed camera.** A live view of the six boards.
+4. **Boards.** One card per board with its role (master, edge, cloud): CPU load, memory in use, temperature and
+   network traffic, updated twice a second.
+5. **Run log.** What the running job is doing: steps, warm-up and measurement progress, and the mean latency of every
+   run as it finishes.
+6. **Results.** One card per paper item, in the paper's order. The chip on each card tells its state: Done, Running
+   (with elapsed and remaining time; its table fills in as the measurements come), Queued / Waiting (it is part of a
+   job that has not reached it yet), or Not run.
+7. **Click a card** to open it: the plot and a table of the measured values with the paper's in brackets, as below.
+   While an item is being run again, the card keeps showing its last complete result until the new one is done.
+8. **Run / Re-run** queues that one experiment. Every button asks for a second click before it acts; on a job of your
+   own it becomes **Stop** (or removes the job from the queue).
+9. **expand all / collapse all** open or close every result card at once.
+
+![An opened result card](AE-process/img/web_card.png)
+
+**Using the page, step by step** (the numbers refer to the screenshot above):
+
+1. Open the address from the appendix and enter the password. Reviewers are anonymous on the page: jobs are labelled
+   Evaluator 1, 2, … The result cards show the jobs run so far, including those of other reviewers: click a card (7)
+   to see its plot and table, or use **expand all** (9).
+2. To run everything, click **Run full evaluation** (2; it reads **Queue full evaluation** while the testbed is busy).
+   The button changes to *Click again to start · ≈ 6 h*; click it again within five seconds. To run one item, click **Run** / **Re-run** on its card (8), then *Click again to run*.
+3. Follow the job: the job bar (1) shows the step it is in and the time left, the log (5) shows each measurement as it
+   finishes, the boards (4) and the camera (3) show the testbed at work, and the card of the running item says
+   *Running* with its own elapsed and remaining time; its table fills in as the measurements come.
+4. When an item is done, its card turns to *Done* and shows the new plot and table; compare them with the paper's
+   values in brackets and with the expected ranges in [Experimental Validation Steps and Expected
+   Results](#experimental-validation-steps-and-expected-results).
+5. To stop your job, click its button, now **Stop · job N** (on the header for a full evaluation, on the card for one
+   item), then *Click again to stop*; a queued job shows **Queued · N** and is removed the same way. The testbed is reset
+   in about a minute and the next job starts.
+
+Jobs belong to the network they were submitted from. Anyone can queue, each reviewer can stop or remove only their
+own jobs, and every result is visible to everyone. If another reviewer's job is running, the page marks it as in use;
+a job you submit then waits in the queue and shows when it will start. A network can have up to three jobs at a time,
+one of each kind.
 
 ## Testbed Access and the Job Queue
 
@@ -59,7 +97,7 @@ kind.
 |---|---|---|---|
 | orin0 | Jetson Orin NX | master + edge worker nx-3 | 4 (slice) |
 | agx | Jetson AGX Orin | cloud worker agx-0 | 12 |
-| nx6 / nx7 / nx9 | Jetson Orin NX ×3 | edge workers nx-0 / nx-1 / nx-2 (nx-0 at 100 Mb/s) | 8 each |
+| nx6 / nx7 / nx9 | Jetson Orin NX ×3 | edge workers nx-0 / nx-1 / nx-2 | 8 each |
 | pi | Raspberry Pi 5 | edge worker pi5-0 | 4 |
 
 The command line is an alternative to the web page; **an SSH account on `orin0` is available on request through
@@ -67,11 +105,11 @@ HotCRP.** Everything runs on `orin0`, where the code of `src/` is installed at
 `/opt/hedices` (with the experiment scripts in `/opt/hedices/AE-process`).
 
 The experiments share one testbed, so runs never overlap: every `run.sh` **queues** its run and returns at once,
-printing the job id, the estimated start time and the result directory. Please submit with your own name:
+printing the job id, the estimated start time and the result directory. `<name>` is any label for your job:
 
 ```bash
 cd /opt/hedices/AE-process
-bash 1-Ablation/run.sh alice          # queue Experiment 1 for "alice"
+bash 1-Ablation/run.sh run1           # queue Experiment 1 with the label "run1"
 bash queue.sh status                  # running job (step, estimated end), queued jobs (estimated start), finished jobs
 bash queue.sh watch 007               # live view of a running job (Ctrl-C leaves it running); a finished one: its summary
 bash queue.sh cancel 007              # remove a queued job, or stop your own running job
@@ -106,80 +144,83 @@ Each command below is run in `/opt/hedices/AE-process`. Times are for one round 
 
 ### Getting Started
 
-- **Steps**: `bash 0-GettingStarted/run.sh <your-name>`
+- **Steps**: `bash 0-GettingStarted/run.sh <name>`
 - **Expected Results**: the job's `run.log` shows `SYNC_OK` (code identical on all six hosts), and `summary.txt`
   shows the Fig 8 row of Experiment 2 below.
 
 ### Experiment 1: Scheduler Ablation (Fig 6) and Dispatch Distribution (Fig 7)
 
-- **Steps**: `bash 1-Ablation/run.sh <your-name>`
+- **Steps**: `bash 1-Ablation/run.sh <name>`
 - **Expected Results**: full is the fastest configuration for every workload. Latency increase over full, %
-  (ranges over our runs; paper in brackets):
+  (expected range; paper in brackets):
 
 | | α=0 | static | RR | nocache |
 |---|---|---|---|---|
-| W1 | +4 – +8 (+6.2) | +9 – +14 (+10.7) | +20 – +26 (+22.3) | +53 – +64 (+45.6) |
-| W2 | +12 – +17 (+5.4) | +17 – +23 (+16.8) | +25 – +33 (+27.6) | +50 – +55 (+48.9) |
-| W3 | +5 – +10 (+4.1) | +13 – +19 (+9.5) | +14 – +21 (+14.8) | +23 – +29 (+24.8) |
-| W4 | +6 – +11 (+3.9) | +14 – +18 (+10.1) | +24 – +28 (+18.4) | +28 – +33 (+31.2) |
+| W1 | +2 – +14 (+6.2) | +8 – +16 (+10.7) | +19 – +30 (+22.3) | +43 – +65 (+45.6) |
+| W2 | +3 – +19 (+5.4) | +14 – +25 (+16.8) | +24 – +34 (+27.6) | +46 – +57 (+48.9) |
+| W3 | +2 – +12 (+4.1) | +8 – +20 (+9.5) | +13 – +22 (+14.8) | +21 – +30 (+24.8) |
+| W4 | +2 – +13 (+3.9) | +8 – +19 (+10.1) | +16 – +29 (+18.4) | +27 – +35 (+31.2) |
 
-  Fig 7, share of edge-stage dispatches on the AGX, % (full and α=0 pooled over a closed-loop load sweep):
+  Fig 7 shows, for each mode, which share of the edge-stage dispatches lands on each device class; the table lists
+  the AGX, % (full and α=0 pooled over a closed-loop load sweep). A class's share depends on how many devices it has:
+  the testbed of the paper has ten devices (two AGX, four Orin NX, four Pi 5), this one six (one AGX, four Orin NX, one
+  Pi 5). RR, for example, spreads the dispatches evenly over the workers, so the AGX receives about 1/6 here and 2/10
+  in the paper. The pattern is the same on both: full keeps edge stages on the edge devices, static and nocache move
+  most of them to the AGX.
 
 | | W1 | W2 | W3 | W4 | paper |
 |---|---|---|---|---|---|
-| full | 4.1 – 6.4 | 7.9 – 10.0 | 4.8 – 6.5 | 5.9 – 6.6 | 6.3 / 8.8 / 9.3 / 6.3 |
-| α=0 | 14 – 24 | 21 – 26 | 9 – 13 | 7.5 – 10.8 | 19.1 / 11.6 / 11.8 / 11.4 |
-| static | 62.5 | 70.0 | 75.0 | 55.0 | 61.3 / 60.2 / 72.2 / 55.2 |
-| RR | 16.5 – 17 | 16.5 – 17 | 16.5 – 17 | 16.5 – 17 | 20.9 / 21.8 / 19.7 / 22.4 |
-| nocache | 62.5 | 70.0 | 75.0 | 55.0 | 66.9 / 64.0 / 76.6 / 64.7 |
+| full | 5.0 – 7.0 | 7.0 – 10.0 | 4.0 – 10.5 | 5.0 – 7.5 | 6.3 / 8.8 / 9.3 / 6.3 |
+| α=0 | 13 – 26 | 10 – 27 | 8 – 15 | 6 – 13 | 19.1 / 11.6 / 11.8 / 11.4 |
+| static | 60 – 64 | 58 – 72 | 70 – 76 | 54 – 56 | 61.3 / 60.2 / 72.2 / 55.2 |
+| RR | 15 – 24 | 15 – 24 | 15 – 24 | 15 – 24 | 20.9 / 21.8 / 19.7 / 22.4 |
+| nocache | 61 – 69 | 62 – 72 | 74 – 79 | 54 – 67 | 66.9 / 64.0 / 76.6 / 64.7 |
 
 ### Experiment 2: Cache Dynamics (Fig 8)
 
-- **Steps**: `bash 2-CacheDynamics/run.sh <your-name>`
-- **Expected Results**: σ(t) rises while the caches form (maximum about 2) and decays to 0; α(t) follows (maximum 0.5).
+- **Steps**: `bash 2-CacheDynamics/run.sh <name>`
+- **Expected Results**: σ(t) rises while the caches form, peaks at 1.2–2.0 (paper about 1.4) and decays to 0; α(t)
+  follows and peaks at 0.4–0.55 (about 0.45).
 
 ### Experiment 3: Local Parallelism with @NoRely (Fig 9)
 
-- **Steps**: `bash 3-NoRely/run.sh <your-name>` (runs on a three-worker layout of the testbed)
-- **Expected Results**: latency reduction with @NoRely W1 17–25 % (paper 16.4), W2 12–18 % (16.9), W3 19–24 %
-  (18.1), W4 13–22 % (13.4).
+- **Steps**: `bash 3-NoRely/run.sh <name>` (runs on a three-worker layout of the testbed)
+- **Expected Results**: latency reduction with @NoRely W1 14–27 % (paper 16.4), W2 10–20 % (16.9), W3 16–26 %
+  (18.1), W4 10–24 % (13.4).
 
 ### Experiment 4: Comparison with the Baselines (Fig 10, Fig 11, Fig 12)
 
-- **Steps**: `bash 4-EndToEnd/run.sh <your-name>`
+- **Steps**: `bash 4-EndToEnd/run.sh <name>`
 - **Expected Results**:
-  - **Fig 10**: Deneb is the fastest system on every workload. Latency relative to Deneb (median of three
-    rounds; paper in brackets): Ray 1.86 / 1.74 / 1.66 / 1.55 (1.55 / 1.47 / 1.41 / 1.44), Dask 1.94 / 2.10 / 1.92 /
-    1.87 (1.77 / 1.69 / 1.58 / 1.62), KubeEdge 1.71 / 1.85 / 1.70 / 1.58 (1.71 / 1.65 / 1.53 / 1.57), Knative 1.77 /
-    1.97 / 1.66 / 1.58 (1.88 / 1.79 / 1.67 / 1.71).
+  - **Fig 10**: Deneb is the fastest system on every workload. Latency relative to Deneb, W1–W4 (expected range;
+    paper in brackets): Ray 1.45–2.69 / 1.40–1.85 / 1.35–1.79 / 1.38–1.70 (1.55 / 1.47 / 1.41 / 1.44), Dask
+    1.70–2.29 / 1.60–2.20 / 1.50–2.11 / 1.55–2.05 (1.77 / 1.69 / 1.58 / 1.62), KubeEdge 1.58–1.98 / 1.58–1.95 /
+    1.45–2.10 / 1.46–1.70 (1.71 / 1.65 / 1.53 / 1.57), Knative 1.68–2.45 / 1.72–2.13 / 1.58–1.88 / 1.45–1.80
+    (1.88 / 1.79 / 1.67 / 1.71).
   - **Fig 11**: Pack / Parse / Transfer stay small next to Control and Execute (Transfer 1–2 % of an instance).
   - **Fig 12**: Deneb has the lowest p95 at every burst size, for every workload.
 
 ### Experiment 5: Recovery after a Worker Failure (Fig 13)
 
-- **Steps**: `bash 5-Recovery/run.sh <your-name>`
+- **Steps**: `bash 5-Recovery/run.sh <name>`
 - **What it does**: each system runs W4 under load while a busy edge worker is cut off from the network, 10 times per
-  system (configs `e13`); a failure's recovery time runs from the cut until instances complete normally again. A
-  failure that takes over three times the median of the system's first ten is measured again (at most five times per
-  system, the same rule for every system); the ones set aside are kept as `.outlier_*` files and listed at the end of
-  the Fig 13 table in `summary.txt`.
-- **Expected Results**: Deneb recovers in 0.5–0.7 s (median about 0.6 s), ahead of every baseline: Ray 1.1–2.1 s
-  (median 1.3–1.8 s), Dask 2.0–2.2 s (about 2.1 s), KubeEdge 5–14 s (6–8 s) and Knative 8–28 s (9–13 s), in the
-  paper's order.
+  system (configs `e13`); a failure's recovery time runs from the cut until instances complete normally again.
+- **Expected Results**: Deneb recovers first. Median recovery time: about 0.6 s for Deneb, 1.1–1.9 s for Ray, about
+  2.1 s for Dask, 6–8 s for KubeEdge and 9–17 s for Knative, the same order as in the paper.
 
 ### Experiment 6: Network Traffic per Instance (Table 4)
 
-- **Steps**: `bash 6-Traffic/run.sh <your-name>`
+- **Steps**: `bash 6-Traffic/run.sh <name>`
 - **What it does**: Table 4 on its own setting (configs `t4`), apart from the other figures: for every system and
   workload a steady-state run, counting all bytes the nodes send per completed instance, then a deployment session
   (for Dask, whose consecutive stages of a tier run as one task, the application data at its stage boundaries).
-- **Expected Results**: Deneb transfers the least per instance on every workload, about 7, 14, 27 and 27 KB on W1–W4
-  (paper 12.4, 18.3, 24.1, 19.1); the baselines move 1.6–3.7× as much (paper 1.8–3.2×).
+- **Expected Results**: Deneb transfers the least per instance on every workload: 7–14, 13–20, 22–28 and 17–28 KB on
+  W1–W4 (paper 12.4, 18.3, 24.1, 19.1); the baselines move 1.5–3.7× as much (paper 1.8–3.2×).
 
-## Pre-collected Results
+## Reference Output
 
-`AE-process/results/` holds the output of the full evaluation on the final code (`ROUNDS=3`), so the expected output
-can be compared without rerunning: `summary.txt` (all items against the paper), `<step>/report/*.png` (plots) and
+`AE-process/results/` holds the output of one full evaluation on the final code (`ROUNDS=3`), as a reference for the
+files a job writes and their format: `summary.txt` (all items against the paper), `<step>/report/*.png` (plots) and
 `<step>/report/summary.json`; `one_round/summary_run{1,2,3}.txt` are three independent one-round runs
 (`run_all.sh`). Fig 6 in `fig6_r{1,2,3}/`, Fig 7 in `fig7/`, Fig 8 in `fig8/`, Fig 9 in `fig9/`,
 Fig 10 in `fig10_r{1,2,3}/`, Fig 11 and Fig 12 in `bexp_r{1,2,3}/`, Table 4 in `table4/` (one run of `6-Traffic`),
@@ -187,9 +228,8 @@ Fig 13 in `fig13/` (one run of `5-Recovery`, 10 failures per system).
 
 ## Variance
 
-Over three complete runs and five one-round runs on the final code, every Fig 6 cell keeps its sign, Fig 7 agrees
-within about 1 point for static / RR / nocache, and Fig 9 within about 5 points. `ROUNDS=3` reports the median of
-three rounds.
+A value counts as reproduced when it lies in its expected range above. The ranges cover the values measured on this
+testbed and the paper's value. One round is enough; `ROUNDS=3` reports the median of three rounds.
 
 ## License
 

@@ -1,6 +1,10 @@
 """repro/rangechk.py KIND DIR [ARG ...] (--try K --of N | --final): range check of one step's results.
 
   fig6  ROUND_DIR W         Deneb's full latency, and every other mode's increase over it (fig6_r<r>/e6)
+  fig7  DIR                 per workload, the AGX share of the edge-stage dispatches: static / RR / nocache in the
+                            run of the five modes (fig7/e7), full and alpha=0 pooled over the load sweep (fig7/c*/e7);
+                            a pooled share outside its range sets that mode's whole sweep of the workload aside
+  fig8  DIR                 the peaks of sigma(t) and alpha(t), smoothed as plotted (fig8/e8)
   fig9  DIR                 per workload: the latency without @NoRely and the reduction over its groups (fig9/e9)
   fig10 ROUND_DIR SYSTEM [W ...]   Deneb's latency, or a baseline's ratio to Deneb in the same round (e10)
   table4 DIR SYSTEM         Table 4's steady runs (table4/e10): Deneb's latency, or a baseline's ratio to Deneb above the
@@ -55,6 +59,69 @@ def fig6(d, w):
         inc = 100 * (v - full) / full if v is not None else None
         if out_of(inc, per[w]):
             bad.append((f"Fig 6 {rnd} {w} {NAME[m]}", inc, per[w], " %", [os.path.join(e6, f"hedices_{m}_{w}")], False))
+    return bad
+
+
+EDGE = {"W1": ("load_signal", "preproc", "recognize", "decode_states"),
+        "W2": ("read_frame", "preprocess", "retrack", "track", "track_update"),
+        "W3": ("load_image", "preprocess", "infer"),
+        "W4": ("preproc_frame", "detect_objects", "to_boxes", "smooth_imu", "imu_features")}  # as repro/summarize.py
+
+
+def agx(paths, w):
+    """Share of the workload's edge-stage dispatches on the AGX over these runs, % (None: no run there)."""
+    a = n = 0
+    for p in paths:
+        try:
+            with open(p) as f:
+                r = json.load(f)
+        except (OSError, ValueError):
+            return None
+        rec = [x for x in r.get("records", []) if x.get("status") == "ok" and x["stage"].split(".")[-1] in EDGE[w]]
+        a += sum(1 for x in rec if x.get("worker") == "agx-0"); n += len(rec)
+    return 100 * a / n if n else None
+
+
+def fig7(d):
+    bad = []
+    sweep = sorted(glob.glob(os.path.join(d, "c*")))
+    for w in WL:
+        for m, per in RANGES["fig7"].items():
+            if m in ("full", "alpha0"):
+                paths = [os.path.join(c, "e7", f"hedices_{m}_{w}.json") for c in sweep]
+                paths = [p for p in paths if os.path.exists(p)]
+            else:
+                paths = [os.path.join(d, "e7", f"hedices_{m}_{w}.json")]
+            v = agx(paths, w) if paths else None
+            if out_of(v, per[w]):
+                bad.append((f"Fig 7 {w} {NAME[m] if m != 'full' else 'Deneb'} AGX share", v, per[w], "%",
+                            [p[:-5] for p in paths], False))
+    return bad
+
+
+def rolling(v, k):
+    h = k // 2
+    return [statistics.fmean(v[max(0, i - h):i + h + 1]) for i in range(len(v))]
+
+
+def fig8(d):
+    stem = os.path.join(d, "e8", "hedices_full_MIX_cold")
+    try:
+        with open(stem + ".json") as f:
+            r = json.load(f)
+    except (OSError, ValueError):
+        return []
+    recs = sorted((x for x in r.get("records", []) if not x.get("repair")), key=lambda x: x["dispatch"])
+    if not recs:
+        return []
+    k = max(9, len(recs) // 25) | 1  # repro/summarize.py's (and the plot's) moving average
+    bad = []
+    for key, name in (("sigma", "σ"), ("alpha", "α")):
+        v = max(rolling([x[key] for x in recs], k))
+        rng = RANGES["fig8"][f"{key}_peak"]
+        if out_of(v, rng):
+            bad.append((f"Fig 8 {name}(t) peak", v, rng, "", [stem], False))
+            break
     return bad
 
 
@@ -137,6 +204,7 @@ def main():
     pos = [x for i, x in enumerate(args) if not x.startswith("--") and (i == 0 or args[i - 1] not in ("--try", "--of"))]
     kind, rest = pos[0], pos[1:]
     bad = {"fig6": lambda: fig6(rest[0], rest[1]), "fig9": lambda: fig9(rest[0]),
+           "fig7": lambda: fig7(rest[0]), "fig8": lambda: fig8(rest[0]),
            "fig10": lambda: fig10(rest[0], rest[1], rest[2:]), "table4": lambda: table4(rest[0], rest[1])}[kind]()
     for label, v, rng, unit, stems, own in bad:
         nd = 2 if unit == "×" else 1

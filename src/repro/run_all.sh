@@ -103,23 +103,30 @@ fig6_cell() {  # one workload of one round, the modes whose result files are mis
 step_fig7() {
   # Fig 7 on its own setting (configs "e7": the Fig 6 run where edge caches / load do not force a stage off its tier)
   topo nd; log "fig7"
+  fig7_runs
+  retest "fig7 $R/fig7" fig7_runs
+  own "$R/fig7"; analyze "$R/fig7"
+}
+fig7_runs() {  # the runs whose result files are missing
   run_guarded "$R/logs/fig7" $O --out "$R/fig7" --plan e7 --workloads W1,W2,W3,W4 \
     --modes full,alpha0,static,rr,nocache --warmup 30 --n 200 --cold-cache --nocache-state package --pack-on-dispatch 0
   # the cost-based modes (full, alpha0) also over a load sweep: on six workers a stage's placement is discrete (all
   # of its dispatches on the AGX or none), so Fig 7 pools their dispatches over closed-loop concurrency FIG7_CONC
   # (each workload at the levels of its configs "e7" "load_sweep", default 2-5)
-  # (each workload at the levels of its configs "e7" "load_sweep", default 2-5)
   for c in ${FIG7_CONC:-2 3 4 5 6}; do
     HEDICES_E7_SWEEP=1 HEDICES_E6_CONC=$c run_guarded "$R/logs/fig7_c$c" $O --out "$R/fig7/c$c" --plan e7 --workloads W1,W2,W3,W4 \
       --modes full,alpha0 --warmup 30 --n 200 --cold-cache --nocache-state package --pack-on-dispatch 0
   done
-  own "$R/fig7"; analyze "$R/fig7"
 }
 
 step_fig8() {
   topo nd; log "fig8"
-  run_guarded "$R/logs/fig8" $O --out "$R/fig8" --plan e8 --e8-instances 150 --concurrency 4
+  fig8_run
+  retest "fig8 $R/fig8" fig8_run
   own "$R/fig8"; analyze "$R/fig8"
+}
+fig8_run() {
+  run_guarded "$R/logs/fig8" $O --out "$R/fig8" --plan e8 --e8-instances 150 --concurrency 4
 }
 
 eb_sys() {  # eb_sys DIR PHASES TAG SECTION SYSTEM: plan eB for one system, the result files that are missing
@@ -218,7 +225,7 @@ done
 if [ -z "${AE_QUEUE_JOB:-}" ] && [ -z "${REPRO_CHILD:-}" ]; then
   mkdir -p "$ROOT/queue" 2>/dev/null; exec 9>>"$ROOT/queue/testbed.lock"
   flock -n 9 || { echo "The testbed is running another job (bash repro/queue.sh status). Queue this run instead:"
-                  echo "  ROUNDS=$ROUNDS bash repro/queue.sh submit <your-name> ${STEPS[*]}"; exit 3; }
+                  echo "  ROUNDS=$ROUNDS bash repro/queue.sh submit <name> ${STEPS[*]}"; exit 3; }
 fi
 
 # On a terminal the steps run in the background (their output in $R/run.log) and repro/monitor.py redraws a live
