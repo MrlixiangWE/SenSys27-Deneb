@@ -281,9 +281,9 @@ if [ "${STEPS[*]}" != summary ]; then
   bash testbed/cpufreq.sh links || { echo "   a link is not at its rate (above): stopping"; exit 1; }
   echo "   links: nx-0's board on its 100 Mb/s port"
 fi
-for s in "${STEPS[@]}"; do
-  echo "$(date +%s) start $s" >> "$R/.progress"
-  "step_$s"
-  echo "$(date +%s) end $s $?" >> "$R/.progress"
+for STEP in "${STEPS[@]}"; do  # not "s": the steps loop over the systems with it
+  echo "$(date +%s) start $STEP" >> "$R/.progress"
+  "step_$STEP"
+  echo "$(date +%s) end $STEP $?" >> "$R/.progress"
 done
 log "done: ${STEPS[*]} -> $R"

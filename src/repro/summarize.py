@@ -196,7 +196,7 @@ def fig11():
             x = (d.get(s) or {}).get(w)
             if x:
                 rows.append((SYS_NAME[s], [f"{x[k]:.2f}" for k in parts] + [f"{sum(x.values()):.1f}"]))
-        print(f"   {WL_NAME[w]}   (Deneb Transfer {100 * h['Transfer'] / (sum(h.values()) or 1):.1f} % of the bar; paper about 5 %)")
+        print(f"   {WL_NAME[w]}")
         table(parts + ["Total"], rows, first=10, width=10)
 
 def fig7():
@@ -462,16 +462,15 @@ def dask_stage_io(rnd, w):
     """Dask's application data, KB per instance, counted at the stage boundaries: the arguments and result of
     every stage call (its stage-call trace over the deployment session).  Dask runs the consecutive stages of a
     tier as one task, so the data between them never reaches the network counters; this counts it per stage,
-    as the stage graph moves it."""
-    tr, ses, res = (os.path.join(rnd, "t3s", f"dask_{w}{x}") for x in (".trace.jsonl", ".session.json", ".json"))
+    as the stage graph moves it.  Every call of the trace counts: it holds the session's calls only (orchestrate
+    empties the trace directory before the session), and its time stamps are the nodes' clocks."""
+    tr, res = (os.path.join(rnd, "t3s", f"dask_{w}{x}") for x in (".trace.jsonl", ".json"))
     try:
-        s = json.load(open(ses))
-        (ta, _), (tb, _) = s["samples"][0], s["samples"][-1]
         n = len(json.load(open(res))["latency_s"])
         calls = [json.loads(l) for l in open(tr) if l.strip()]
     except (OSError, ValueError, KeyError, IndexError):
         return None
-    calls = [c for c in calls if c["out"][1] > 0 and ta <= c["t"] <= tb]  # stage calls (model loaders: no data)
+    calls = [c for c in calls if c["out"][1] > 0]  # stage calls (model loaders: no data)
     return sum(sum(sz for d, sz in c["in"] if d) + c["out"][1] for c in calls) / 1024 / max(n, 1)
 
 

@@ -746,7 +746,9 @@ def table3_session(root: Path, out: dict) -> None:
         elif "app_bytes" in r:
             data = sum(r["app_bytes"])
         elif f.with_suffix(".trace.jsonl").exists():
-            data = _trace_crossing(f.with_suffix(".trace.jsonl"), ta, tb,
+            # every call of the trace: it holds this session's calls only (orchestrate empties the trace directory
+            # before the session), and its time stamps are the nodes' clocks, not the master's as ta / tb
+            data = _trace_crossing(f.with_suffix(".trace.jsonl"), float("-inf"), float("inf"),
                                    relay_below=100 * 1024 if system == "ray" else 0)
         else:
             continue

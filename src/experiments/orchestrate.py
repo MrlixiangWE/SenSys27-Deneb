@@ -596,6 +596,8 @@ def t3s_one(root: Path, a, system: str, w: str, conc: int, n: int | None = None)
     try:
         RAY_ENV.update(env); DASK_ENV.update(env)
         DRIVER_ENV["HEDICES_DATATRACE"] = str(tdir)
+        if system in ("ray", "dask"):
+            tb.trace_collect_cluster(str(tdir))  # an earlier attempt that did not end may have left calls: dropped
         # the system up, nothing of the workload deployed: Kubernetes without the workload's
         # pods; Deneb / Ray / Dask processes, whose functions the driver deploys
         if k8s_sys:
